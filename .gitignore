@@ -1,0 +1,5 @@
+*.elf
+*.hex
+*.swp
+test/fram
+test/echobug
