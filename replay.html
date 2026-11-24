@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Echobug Replay</title>
+<!-- Decodes Echobug's quick replay (see quick() in echobug.c) from the phone camera. Works offline. -->
+<style>
+  :root { color-scheme: dark; font: 16px system-ui, sans-serif; }
+  body { margin: 0; background: #111; color: #eee; }
+  #cam { position: relative; }
+  video { width: 100%; display: block; background: #000; }
+  #reticle { position: absolute; left: 35%; top: 50%; width: 30%; aspect-ratio: 1; transform: translateY(-50%);
+             border: 2px dashed #ff0; box-sizing: border-box; pointer-events: none; }
+  main { padding: 12px 16px; }
+  #thumb { width: 144px; image-rendering: pixelated; display: none; float: right; margin-left: 12px; }
+  #out { white-space: pre-wrap; word-break: break-all; font: 1.3rem ui-monospace, monospace; min-height: 2em; }
+  .bad { color: #f66; text-decoration: underline wavy; }
+  button { font: inherit; padding: 8px 14px; margin: 8px 8px 0 0; }
+</style>
+</head>
+<body>
+<div id="cam"><video id="v" autoplay muted playsinline></video><div id="reticle"></div></div>
+<main>
+  <canvas id="thumb" width="192" height="192"></canvas>
+  <p id="status">Starting camera…</p>
+  <div id="out"></div>
+  <button id="rec">Record</button><button id="copy">Copy</button><button id="clear">Clear</button><label><input type="checkbox" id="raw"> trits</label>
+</main>
+<script>
+const $ = id => document.getElementById(id), video = $('v'), say = s => $('status').textContent = s;
+const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ ';  // triplet values 0-26 (111 = A … 333 = space)
+
+// Recording: each frame keeps the reticle (the middle W of the video's width), as N×N red then blue values
+const N = 48, P = N * N, W = .3, cx = Object.assign(document.createElement('canvas'), { width: N, height: N })
+  .getContext('2d', { willReadFrequently: true });
+let rec = null;
+$('rec').onclick = () => {
+  if (!rec) return rec = { t: [], f: [] }, $('rec').textContent = 'Stop', say('Recording: tap 21 for a quick replay');
+  const r = rec;
+  rec = null, $('rec').textContent = 'Record';
+  if (r.f.length) analyse(r);
+};
+function grab(t) {
+  const vw = video.videoWidth, side = W * vw, f = new Uint8Array(2 * P);
+  cx.drawImage(video, (vw - side) / 2, (video.videoHeight - side) / 2, side, side, 0, 0, N, N);
+  const d = cx.getImageData(0, 0, N, N).data;
+  for (let p = 0; p < P; p++) f[p] = d[4 * p], f[P + p] = d[4 * p + 2];
+  rec.t.push(t), rec.f.push(f);
+  if (rec.f.length % 30 == 0) say(`Recording ${(t - rec.t[0]) / 1000 | 0} s: tap Stop once the replay's done`);
+}
+
+// Analysis: the red LED is where red varies most and blue least, the blue LED the reverse. Each LED's
+// on/off threshold is then where its level splits in two (iterating the midpoint of the two halves' means).
+function analyse({ t, f }) {
+  const s = new Float64Array(4 * P), mx = new Uint8Array(2 * P);  // Σred, Σred², Σblue, Σblue² per pixel; maxima
+  for (const x of f) for (let p = 0; p < 2 * P; p++) {
+    const i = p < P ? p : p + P;
+    s[i] += x[p], s[i + P] += x[p] ** 2, mx[p] = Math.max(mx[p], x[p]);
+  }
+  const sd = (c, p) => Math.sqrt(s[2 * c * P + P + p] / f.length - (s[2 * c * P + p] / f.length) ** 2);
+  const score = p => sd(0, p) - sd(1, p);
+  let red = 0, blue = 0;
+  for (let p = 0; p < P; p++) { if (score(p) > score(red)) red = p; if (score(p) < score(blue)) blue = p; }
+  const on = v => {
+    const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+    let m = (Math.min(...v) + Math.max(...v)) / 2;
+    for (let i = 0; i < 10; i++) m = (avg(v.filter(x => x >= m)) + avg(v.filter(x => x < m))) / 2;
+    return v.map(x => x >= m);
+  };
+  const L = on(f.map(x => x[P + blue])), R = on(f.map(x => x[red]));
+  cur = cand = 0, curT = candT = t[0], trits = [], b = -1;
+  t.forEach((x, i) => feed(x, L[i] | R[i] << 1));
+  render();
+  say($('status').textContent + ' · circled: where the LEDs were seen');
+  // The reticle's brightest red and blue, with the spots taken as the LEDs circled
+  const img = cx.createImageData(N, N), th = $('thumb').getContext('2d'), k = th.canvas.width / N;
+  for (let p = 0; p < P; p++) img.data.set([mx[p], 0, mx[P + p], 255], 4 * p);
+  cx.putImageData(img, 0, 0);
+  th.imageSmoothingEnabled = false, th.drawImage(cx.canvas, 0, 0, N * k, N * k), th.lineWidth = 2;
+  for (const [p, c] of [[red, '#f66'], [blue, '#6af']])
+    th.strokeStyle = c, th.beginPath(), th.arc((p % N + .5) * k, ((p / N | 0) + .5) * k, 3 * k, 0, 7), th.stroke();
+  $('thumb').style.display = 'block';
+}
+
+// Decoding: each trit steps the LED state (off, L, R, both) forward; a state held 350+ ms ends a block of
+// triplets plus a checksum. A replay starts after 3+ s dark, and has no 2 s dark once its first block is in.
+// A state counts once seen in two frames in a row.
+let cur, curT, cand, candT, b, trits, blocks = [];
+function feed(t, s) {
+  if (s !== cand) return cand = s, candT = t;
+  if (s !== cur) trits.push(s - cur & 3), cur = s, curT = candT;
+  if (t - curT > 350 && trits.length) block();
+  if (!cur && t - curT > 2000 && b > 0) b = -1;
+  if (!cur && t - curT > 3000 && b < 0) b = 0;
+}
+function block() {
+  const k = trits.length, v = [];
+  for (let j = 0; j + 2 < k; j += 3) v.push((trits[j] - 1) * 9 + (trits[j + 1] - 1) * 3 + trits[j + 2] - 1);
+  trits = [];
+  if (b < 0 || k < 6) return;  // not in a replay, or other LED activity (such as typing 21)
+  const sum = v.pop(), ok = k % 3 == 0 && v.reduce((a, x) => a + x, 0) % 27 == sum;
+  if (ok || !blocks[b]?.ok) blocks[b] = { ok, v };  // a rerun fills in bad blocks
+  b++;
+}
+function render() {
+  $('out').replaceChildren(...blocks.map(x => Object.assign(document.createElement('span'), {
+    className: x.ok ? '' : 'bad',
+    textContent: $('raw').checked ? x.v.map(n => [n / 9 | 0, n / 3 % 3 | 0, n % 3].map(d => d + 1).join('') + ' ').join('')
+      : x.v.map(n => A[n]).join('')
+  })));
+  const bad = blocks.filter(x => !x.ok).length;
+  say(`${blocks.length} blocks` + (bad ? `, ${bad} bad (underlined): tap 21 again (it's back in command mode) and record that to fill them in` : ''));
+}
+$('raw').onchange = render;
+$('clear').onclick = () => { blocks = []; render(); };
+$('copy').onclick = () => navigator.clipboard.writeText($('out').textContent);
+
+const loop = () => video.requestVideoFrameCallback ? video.requestVideoFrameCallback(frame) : requestAnimationFrame(frame);
+function frame(t) {
+  if (rec) grab(t);
+  loop();
+}
+navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', frameRate: { ideal: 60 } } }).then(st => {
+  video.srcObject = st;
+  navigator.wakeLock?.request('screen').catch(() => {});
+  say('Fit both LEDs in the square, then tap Record');
+  loop();
+}, e => say('Camera unavailable: ' + e.message));
+</script>
+</body>
+</html>

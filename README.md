@@ -8,28 +8,26 @@
 Main components:
 - An ATtiny85-20PU (micro-controller chip)
 - A MB85RC256V (FRAM memory chip, breakout board)
-- Two LEDs
-- Two push buttons to encode `1` (Right), `2` (Left), `3` (Left+Right)
+- Two LEDs (Left blue, Right red)
+- Two push buttons to encode `1` (Left), `2` (Right), `3` (Left+Right)
 - CR2032 button battery
 
 The buttons and LEDs share the same pins, meaning each button press incidentally turns on the corresponding LED. This is done to save on pins.
 
 Mode of operation:
 - Put battery in the device:
-  - One LED turns on then off, then the other turns on then off
-  - Starts in sleep mode
+  - Switches to sleep mode
 - Sleep mode:
+  - One LED turns on then off, then the other turns on then off, for a second each
   - Press any button to enter compose mode
 - Compose mode:
-  - Waits until no button has been depressed in the last second
   - LEDs flash once
   - Tap three trits at a time
     - If five seconds have elapsed since the first trit then: the incomplete triplet is discarded, and both LEDs flash
     - If three trits have been successfully tapped in then: they are immediately persisted to FRAM as a byte, and one LED flashes
-  - Hold `3` for three seconds to switch to command mode
+  - Hold `3` for two seconds to switch to command mode
   - Returns to sleep mode after sixty seconds of inactivity
 - Command mode:
-  - Waits until no button has been depressed in the last second
   - LEDs flash twice
   - Then:
     - Tap `11` to return to compose mode
@@ -37,8 +35,10 @@ Mode of operation:
     - Tap `21` to enter quick replay mode
     - Tap `3` to enter wipe mode
     - Both LEDs flash twice on an unrecognised command
+  - If FRAM is empty, entering a replay or wipe mode instead stays in command mode, flashing twice
   - Returns to compose mode after sixty seconds of inactivity
 - Hand replay mode:
+  - LEDs flash thrice
   - Replays the information in FRAM from the beginning
   - To change the LEDs to the next trit in memory:
     - Tap `1` to advance the replay by one trit
@@ -48,17 +48,20 @@ Mode of operation:
   - Tap `3` to return to command mode
   - Returns to compose mode after sixty seconds of inactivity
 - Quick replay mode:
-  - After five seconds, replays the information in FRAM from the beginning
+  - After five seconds dark, replays the information in FRAM from the beginning
   - Uses quick flashes, with periodic checksums, for automated transcription via a camera
-  - Pressing any button, at any time, returns to compose mode
+  - Returns to command mode when the replay is done
+  - Pressing any button at any time returns to command mode early
 - Wipe mode:
-  - LEDs flash thrice
+  - LEDs flash four times
   - Either you:
-    - Hold `3` for five seconds to wipe
-    - If no button has been pressed for ten seconds then: returns to compose mode
-  - LEDs flash for at least five seconds during and/or after successful wipe
+    - Hold `3` for three seconds to wipe
+    - If no button has been pressed for five seconds then: returns to compose mode
+  - LEDs strobe during and/or after successful wipe, for at least three seconds after `3` was held
   - Returns to compose mode
 - Upon an issue:
   - Failure in reading or writing (including wiping) FRAM then: the LEDs alternate flashing for two seconds
   - FRAM is full upon write then: the LEDs alternate flashing for five seconds
   - Then the device switches to command mode
+- Upon switching to a different mode:
+  - Before anything, waits until no button has been depressed in the last second

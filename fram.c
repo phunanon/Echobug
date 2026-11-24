@@ -7,7 +7,8 @@
 #define PWR _BV(PB2)
 
 // SDA/SCL are open-drain: DDR set pulls the line low, DDR clear releases it to the breakout's
-// pull-ups. Their PORT bits are never set. 5 µs per edge keeps to Standard-mode (100 kHz) timing.
+// pull-ups. Their PORT bits are never set. 5+ µs per edge keeps to Standard-mode (100 kHz)
+// timing; at 1 MHz, call overhead makes it ~20 µs (a ~13 kHz clock, ~27 ms per 32-byte write).
 static void line(uint8_t m, bool high) {
     if (high) DDRB &= ~m; else DDRB |= m;
     _delay_us(5);

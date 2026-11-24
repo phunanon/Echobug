@@ -15,8 +15,8 @@ static const uint8_t data[] = { 0x1B, 0x3F, 0x26, 0x15 };  // 123 333 212 111
 
 static void idle(int ms) { sim_hold(0, ms); }
 static void type(const char *s) { for (; *s; s++) sim_hold((*s - '0') << 3, 100), idle(200); }
-static void wake(void) { idle(1000); type("1"); idle(1500); }  // the press, then settle and flash
-static void to_command(void) { sim_hold(B, 3100); idle(1800); }
+static void wake(void) { idle(3500); type("1"); idle(1500); }  // the press, then settle and flash
+static void to_command(void) { sim_hold(B, 2100); idle(1800); }
 static void run(void) { if (!setjmp(sim_done)) echobug_main(); }
 
 static double dur(int i) { return (i + 1 < sim_nlog ? sim_log[i + 1].t : 1e18) - sim_log[i].t; }
@@ -28,8 +28,29 @@ static int count(uint8_t s, double ms) {  // times LEDs s were lit for ms (± 5%
 
 static void test_startup(void) {
     run();
-    assert(sim_sleeps == 1 && sim_nlog == 4);
-    assert(sim_log[0].s == R && sim_log[1].s == 0 && sim_log[2].s == L && sim_log[3].s == 0);
+    assert(sim_sleeps == 1 && sim_nlog == 4);  // dark while settling, then the sweep
+    assert(!sim_log[0].s && sim_log[1].s == L && sim_log[2].s == R && !sim_log[3].s);
+    assert(count(R, 1000) == 1 && count(L, 1000) == 1);
+}
+
+static void test_power_up_press(void) {  // a press in the first sweep still powers the FRAM up
+    idle(1500);  // settle, then into the left LED
+    sim_hold(L, 100);
+    idle(2500);
+    type("111");
+    run();
+    assert(!sim_sleeps && sim_mem[0] == 0x15);
+}
+
+static void test_sleep_sweep(void) {  // the sweep replays on every return to sleep, and a press in it wakes
+    wake();
+    idle(61200);  // compose times out after 60 s, then settles, so this lands in the left LED
+    sim_hold(L, 100);
+    idle(2500);
+    type("111");
+    run();
+    assert(count(L, 1000) == 2 && count(R, 1000) == 1);  // the press skipped the right LED
+    assert(sim_sleeps == 1 && sim_mem[0] == 0x15);
 }
 
 static void test_compose(void) {
@@ -89,12 +110,29 @@ static void test_hand(void) {
     wake();
     to_command();
     type("12");
+    idle(1500);  // settle, then flash
     for (const char *t = "1213"; *t; t++) idle(500), sim_hold((*t - '0') << 3, 100), idle(200);
     idle(3000);
     run();
     uint8_t shown[8], n = 0;  // LED states held while waiting for a tap
-    for (int i = 0; i < sim_nlog; i++) if (sim_log[i].s && dur(i) > 300e3) shown[n++] = sim_log[i].s;
-    assert(n == 4 && shown[0] == R && shown[1] == L && shown[2] == L && shown[3] == R);  // 1, 2, skip to 2, 1
+    for (int i = 4; i < sim_nlog; i++) if (sim_log[i].s && dur(i) > 300e3) shown[n++] = sim_log[i].s;  // after the sweep
+    assert(n == 4 && shown[0] == L && shown[1] == R && shown[2] == R && shown[3] == L);  // 1, 2, skip to 2, 1
+}
+
+static void test_empty(void) {  // stays in command mode, flashing twice, rather than replaying or wiping
+    wake();
+    to_command();
+    type("12");
+    idle(1800);
+    type("21");
+    idle(1800);
+    type("3");
+    idle(1800);
+    type("11");
+    idle(1500);
+    type("111");
+    run();
+    assert(count(B, 150) == 10 && sim_mem[0] == 0x15);  // compose 1 + command 2 × 4 + compose 1
 }
 
 // Decodes a quick replay from the LED log, as the camera would, checking every block's checksum.
@@ -128,8 +166,11 @@ static void test_quick(void) {
     to_command();
     type("21");
     idle(20000);
+    type("11");  // back in command mode once done
+    idle(1500);
+    type("121");  // in compose mode, would store 111
     run();
-    assert(decode(got) == 20 && !memcmp(got, want, 20));
+    assert(decode(got) == 20 && !memcmp(got, want, 20) && sim_mem[20] == 0x19);
 }
 
 static void test_quick_abort(void) {
@@ -138,11 +179,13 @@ static void test_quick_abort(void) {
     to_command();
     type("21");
     idle(6000);
-    type("2");  // returns to compose
+    type("2");  // returns to command mode
+    idle(1800);
+    type("11");
     idle(1500);
-    type("111");
+    type("121");  // in compose mode, would store 111
     run();
-    assert(!memcmp(sim_mem, data, 4) && sim_mem[4] == 0x15);
+    assert(!memcmp(sim_mem, data, 4) && sim_mem[4] == 0x19);
 }
 
 static void test_wipe(void) {
@@ -150,11 +193,14 @@ static void test_wipe(void) {
     wake();
     to_command();
     type("3");
-    idle(1500);
-    sim_hold(B, 5100);
+    idle(2500);  // settle, then flash
+    sim_hold(B, 3100);
     idle(25000);
     run();
     for (int i = 0; i < 0x8000; i++) assert(!sim_mem[i]);
+    int strobes = 0;
+    for (int i = 0; i < sim_nlog; i++) strobes += sim_log[i].s == B && dur(i) < 200e3;
+    assert(strobes > 100);
 }
 
 static void test_wipe_timeout(void) {
@@ -162,7 +208,7 @@ static void test_wipe_timeout(void) {
     wake();
     to_command();
     type("3");
-    idle(13000);  // returns to compose
+    idle(9000);  // returns to compose
     type("111");
     run();
     assert(!memcmp(sim_mem, data, 4) && sim_mem[4] == 0x15);
@@ -187,6 +233,8 @@ static bool check(const char *name, void (*f)(void), bool aborts) {
 int main(void) {
     bool ok = true;
     T(test_startup);
+    T(test_power_up_press);
+    T(test_sleep_sweep);
     T(test_compose);
     T(test_discard);
     T(test_bounce);
@@ -194,6 +242,7 @@ int main(void) {
     T(test_full);
     T(test_dead_fram);
     T(test_hand);
+    T(test_empty);
     T(test_quick);
     T(test_quick_abort);
     T(test_wipe);

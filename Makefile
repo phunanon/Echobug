@@ -20,9 +20,9 @@ test/%: test/test_%.c test/sim.c test/sim.h fram.c fram.h echobug.c
 flash: $(TARGET).hex
 	avrdude $(PROG) -p t85 -U flash:w:$<:i
 
-# 1 MHz internal clock (factory default), brown-out reset at 2.7 V
+# 8 MHz internal clock, which the firmware divides to 1 MHz (so any ISP speed works); brown-out reset at 2.7 V
 fuses:
-	avrdude $(PROG) -p t85 -U lfuse:w:0x62:m -U hfuse:w:0xDD:m -U efuse:w:0xFF:m
+	avrdude $(PROG) -p t85 -U lfuse:w:0xE2:m -U hfuse:w:0xDD:m -U efuse:w:0xFF:m
 
 clean:
 	rm -f *.elf *.hex test/fram test/echobug

@@ -24,7 +24,7 @@ make test   # runs the FRAM driver and the firmware against a simulated circuit 
 make        # builds echobug.hex, the firmware
 ```
 
-`make TARGET=name` builds `name.c` instead of `echobug.c`. The ATtiny85 runs at 1 MHz (its factory clock setting), and the build assumes that.
+`make TARGET=name` builds `name.c` instead of `echobug.c`. The ATtiny85 runs at 1 MHz (each program's `main` divides the fused 8 MHz clock by 8), and the build assumes that.
 
 ## 3. Connect a programmer
 
@@ -56,13 +56,13 @@ Then unplug the USBasp and plug it back in.
 
 ## 4. Flash
 
-Once per chip, set the fuses. Do this for reused chips too: Arduino IDE's "Burn Bootloader" usually sets them to 8 MHz.
+Once per chip, set the fuses. Do this for reused chips too.
 
 ```sh
 make fuses
 ```
 
-This keeps the factory 1 MHz clock and turns on a brown-out reset at 2.7 V. That's the FRAM's minimum voltage, so the chip resets instead of writing to the FRAM when the battery runs low. Don't change other fuse values: some of them (RSTDISBL, SPIEN) lock out this programming method.
+This runs the chip at 8 MHz until the program divides it to 1 MHz, so programmers with a fixed, fast clock (such as a USBasp with old firmware) still work. It also turns on a brown-out reset at 2.7 V. That's the FRAM's minimum voltage, so the chip resets instead of writing to the FRAM when the battery runs low. Don't change other fuse values: some of them (RSTDISBL, SPIEN) lock out this programming method.
 
 Then flash the self-test first (below), then the firmware:
 
@@ -81,17 +81,17 @@ Then, in PowerShell, run the same commands `make fuses` and `make flash` would:
 
 ```powershell
 cd \\wsl.localhost\<distro>\path\to\Echobug
-avrdude -c usbasp -B 10 -p t85 -U lfuse:w:0x62:m -U hfuse:w:0xDD:m -U efuse:w:0xFF:m  # fuses, once per chip
+avrdude -c usbasp -B 10 -p t85 -U lfuse:w:0xE2:m -U hfuse:w:0xDD:m -U efuse:w:0xFF:m  # fuses, once per chip
 avrdude -c usbasp -B 10 -p t85 -U flash:w:selftest.hex:i
 avrdude -c usbasp -B 10 -p t85 -U flash:w:echobug.hex:i
 ```
 
-A "cannot set sck period" warning means the USBasp's firmware is old; it's harmless if its slow-clock jumper (often JP3) is fitted.
+A "cannot set sck period" warning means the USBasp's firmware is old; it's harmless once the fuses are set. Before that, a chip at 1 MHz (e.g. with the factory fuses) may not flash: write the fuses first.
 
 ## 5. Self-test
 
-Put the chip back in its socket and insert the battery. `selftest.hex` inverts the FRAM's last byte, reads it back, and restores it. Then one LED stays lit:
-- **right LED**: the FRAM works
-- **left LED**: it failed, so check the FRAM wiring
+Put the chip back in its socket and insert the battery. `selftest.hex` inverts the FRAM's last byte, reads it back, and restores it. Then:
+- **left (blue) LED blinks**: the FRAM works
+- **right (red) LED stays lit**: it failed, so check the FRAM wiring
 
-Remove the battery afterwards, because the lit LED keeps drawing current.
+Remove the battery afterwards, because the LED keeps drawing current.

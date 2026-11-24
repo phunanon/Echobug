@@ -1,13 +1,14 @@
 // Echobug firmware: see README.md for the modes. Each mode function returns the next mode.
 #include <avr/interrupt.h>
 #include <avr/io.h>
+#include <avr/power.h>
 #include <avr/sleep.h>
 #include <util/delay.h>
 #include "fram.h"
 
-#define R _BV(PB3)  // right button/LED: trit 1
-#define L _BV(PB4)  // left button/LED: trit 2
-#define B (R | L)   // both: trit 3
+#define L _BV(PB3)  // left (blue) button/LED: trit 1
+#define R _BV(PB4)  // right (red) button/LED: trit 2
+#define B (L | R)   // both: trit 3
 #define NEVER 0xFFFF
 
 enum { DOZE, COMPOSE, COMMAND, HAND, QUICK, WIPE };
@@ -17,16 +18,21 @@ static uint16_t left, end;   // ticks until input() times out; bytes stored (eac
 
 EMPTY_INTERRUPT(PCINT0_vect);  // a button press only needs to wake the chip
 
-// One 10 ms tick: reads the buttons, then lights `leds`. A button pin is never driven high, since a
-// pressed button would short it to GND: an LED is lit by output low, a button read via the pull-up.
-static uint8_t tick(void) {
-    if (blink && !--blink) leds = 0;
+// Reads the buttons, then lights `leds`. A button pin is never driven high, since a pressed button
+// would short it to GND: an LED is lit by output low, a button read via the pull-up.
+static uint8_t poll(void) {
     DDRB &= ~B;      // inputs first...
     PORTB |= B;      // ...then pull-ups
     _delay_us(10);
     uint8_t b = ~PINB & B;
     PORTB &= ~leds;  // pull-ups off first...
     DDRB |= leds;    // ...then output low
+    return b;
+}
+
+static uint8_t tick(void) {  // one 10 ms tick
+    if (blink && !--blink) leds = 0;
+    uint8_t b = poll();
     _delay_ms(10);
     return b;
 }
@@ -61,14 +67,17 @@ static uint8_t input(uint16_t hold) {
 static uint8_t at(uint16_t i) { uint8_t v = 0; fram_read(i, &v, 1); return v; }  // 0 on failure
 
 static uint8_t doze(void) {
-    fram_off();
-    cli();
-    sleep_enable();
-    sleep_bod_disable();
-    sei();  // takes effect after the next instruction, so a press can't slip in before sleeping
-    sleep_cpu();
-    sleep_disable();
-    fram_on();
+    // A press during the sweep skips sleeping; the unlit tick leaves the buttons as pulled-up inputs
+    if (!(show(L, 100) || show(R, 100) || tick())) {
+        fram_off();
+        cli();
+        sleep_enable();
+        sleep_bod_disable();
+        sei();  // takes effect after the next instruction, so a press can't slip in before sleeping
+        sleep_cpu();
+        sleep_disable();
+    }
+    fram_on();  // even if sleep was skipped, as the FRAM is off at power-up
     uint16_t lo = 0, hi = 0x8000;  // binary search for the first empty byte
     while (lo < hi) {
         uint16_t mid = (lo + hi) / 2;
@@ -81,11 +90,10 @@ static uint8_t doze(void) {
 }
 
 static uint8_t compose(void) {
-    settle();
     flash(B, 1);
     for (uint8_t c = 0;;) {  // c: trits so far, two bits each
         if (!c) left = 6000;
-        uint8_t t = input(300);
+        uint8_t t = input(200);
         if (t == 4) return COMMAND;
         if (!t && !c) return DOZE;
         if (!t) { c = 0; blip(B); continue; }  // 5 s since the first trit: discard
@@ -100,23 +108,23 @@ static uint8_t compose(void) {
 }
 
 static uint8_t command(void) {
-    settle();
     flash(B, 2);
     left = 6000;
     uint8_t a = input(NEVER);
     if (!a) return COMPOSE;
-    if (a == 3) return WIPE;
+    if (a == 3) return end ? WIPE : COMMAND;  // nothing to wipe
     left = 6000;
     uint8_t b = input(NEVER);
     switch (a * 10 + b) {
     case 11: return COMPOSE;
-    case 12: return HAND;
-    case 21: return QUICK;
+    case 12: return end ? HAND : COMMAND;  // nothing to replay
+    case 21: return end ? QUICK : COMMAND;
     }
     return b ? COMMAND : COMPOSE;  // unknown sequence: start over
 }
 
 static uint8_t hand(void) {
+    flash(B, 3);
     bool skip = false;
     for (uint16_t i = 0; i < end; i++) {
         uint8_t v = at(i);
@@ -135,7 +143,7 @@ static uint8_t hand(void) {
     return COMMAND;
 }
 
-// Quick replay: the LEDs' four states (off, R, L, both) step forward by each trit, so every trit
+// Quick replay: the LEDs' four states (off, L, R, both) step forward by each trit, so every trit
 // changes them, for 100 ms (3 camera frames at 30 fps). Blocks of up to 9 triplets end with a
 // checksum triplet (sum of the triplets' values 0-26, mod 27), then hold for 500 ms.
 static bool send(uint8_t v) {  // returns whether a button was pressed
@@ -147,41 +155,41 @@ static bool send(uint8_t v) {  // returns whether a button was pressed
 static uint8_t quick(void) {
     uint8_t sum = 0;
     state = 0;
-    if (show(0, 500)) return COMPOSE;
+    if (show(0, 500)) return COMMAND;
     for (uint16_t i = 0;; i++) {
         if (i % 9 == 0 || i == end) {
             sum %= 27;
-            if (i && send((sum / 9 + 1) << 4 | (sum / 3 % 3 + 1) << 2 | (sum % 3 + 1))) return COMPOSE;
-            if (show(state << 3, 50) || i == end) return COMPOSE;
+            if (i && send((sum / 9 + 1) << 4 | (sum / 3 % 3 + 1) << 2 | (sum % 3 + 1))) return COMMAND;
+            if (show(state << 3, 50) || i == end) return COMMAND;
             sum = 0;
         }
         uint8_t v = at(i);
         if (!v) return fail(4);
         sum += (v >> 4) * 9 + (v >> 2 & 3) * 3 + (v & 3) - 13;
-        if (send(v)) return COMPOSE;
+        if (send(v)) return COMMAND;
     }
 }
 
 static uint8_t wipe(void) {
-    flash(B, 3);
+    flash(B, 4);
     uint8_t t;
-    do left = 1000; while ((t = input(500)) && t != 4);
+    do left = 500; while ((t = input(300)) && t != 4);
     if (!t) return COMPOSE;
-    leds = B;
-    tick();  // lit while wiping (~16 s)
-    if (!fram_fill(0, 0, 0x8000)) return fail(4);
+    for (uint16_t a = 0; a < 0x8000; a += 32) {  // in ~27 ms chunks, strobing the LEDs: lit 1 in 8
+        leds = a & 224 ? 0 : B;
+        poll();
+        if (!fram_fill(a, 0, 32)) return fail(4);
+    }
     end = 0;
-    flash(B, 17);
     return COMPOSE;
 }
 
 int main(void) {
     static uint8_t (*const mode[])(void) = { doze, compose, command, hand, quick, wipe };
+    clock_prescale_set(clock_div_8);  // 8 MHz → 1 MHz (see the Makefile's fuses)
     GIMSK = _BV(PCIE);
     PCMSK = B;
     set_sleep_mode(SLEEP_MODE_PWR_DOWN);
     sei();
-    flash(R, 1);
-    flash(L, 1);
-    for (uint8_t m = DOZE;;) m = mode[m]();
+    for (uint8_t m = DOZE;;) settle(), m = mode[m]();  // every mode starts with the buttons released
 }

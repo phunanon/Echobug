@@ -62,6 +62,7 @@ static void fall(void) {
 
 static void leds(void) {  // logs which LEDs the firmware lights, ignoring blips under 1 ms
     uint8_t s = sim_ddrb & ~sim_portb & BTN;
+    if (sim_nlog && sim_log[sim_nlog - 1].s == s) return;
     if (sim_nlog && now - sim_log[sim_nlog - 1].t < 1000) sim_nlog--;
     if (!sim_nlog || sim_log[sim_nlog - 1].s != s) sim_log[sim_nlog++] = (struct sim_led){ now, s };
 }

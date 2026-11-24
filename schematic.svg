@@ -8,7 +8,7 @@
   <text x="20" y="30" font-size="18" font-weight="bold" fill="#222">Echobug schematic</text>
 
   <g stroke="#222" stroke-width="2" fill="none">
-    <!-- Right button/LED on PB3 -->
+    <!-- Left button/LED on PB3 -->
     <use href="#vcc" x="200" y="70"/>
     <line x1="200" y1="70" x2="200" y2="80"/>
     <rect x="192" y="80" width="16" height="40"/>
@@ -23,7 +23,7 @@
     <line x1="200" y1="316" x2="200" y2="330"/>
     <use href="#gnd" x="200" y="330"/>
 
-    <!-- Left button/LED on PB4 -->
+    <!-- Right button/LED on PB4 -->
     <use href="#vcc" x="290" y="70"/>
     <line x1="290" y1="70" x2="290" y2="80"/>
     <rect x="282" y="80" width="16" height="40"/>
@@ -81,13 +81,13 @@
     <circle cx="392" cy="124" r="4"/>  <!-- ATtiny85 pin 1 dot -->
     <!-- component labels -->
     <text x="186" y="104" text-anchor="end">1k</text>
-    <text x="186" y="149" text-anchor="end">LED R</text>
+    <text x="186" y="149" text-anchor="end">LED L (blue)</text>
     <text x="186" y="249" text-anchor="end">330Ω*</text>
-    <text x="172" y="302" text-anchor="end">button 1 (Right)</text>
+    <text x="172" y="302" text-anchor="end">button 1 (Left)</text>
     <text x="276" y="104" text-anchor="end">1k</text>
-    <text x="276" y="149" text-anchor="end">LED L</text>
+    <text x="276" y="149" text-anchor="end">LED R (red)</text>
     <text x="276" y="309" text-anchor="end">330Ω*</text>
-    <text x="262" y="362" text-anchor="end">button 2 (Left)</text>
+    <text x="262" y="362" text-anchor="end">button 2 (Right)</text>
     <text x="576" y="182" text-anchor="end">100Ω</text>
     <!-- ATtiny85 -->
     <text x="450" y="240" text-anchor="middle" font-weight="bold">ATtiny85</text>
