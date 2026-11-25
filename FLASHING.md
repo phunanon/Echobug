@@ -91,7 +91,7 @@ A "cannot set sck period" warning means the USBasp's firmware is old; it's harml
 ## 5. Self-test
 
 Put the chip back in its socket and insert the battery. `selftest.hex` inverts the FRAM's last byte, reads it back, and restores it. Then:
-- **left (blue) LED blinks**: the FRAM works
+- **left (yellow) LED blinks**: the FRAM works
 - **right (red) LED stays lit**: it failed, so check the FRAM wiring
 
 Remove the battery afterwards, because the LED keeps drawing current.

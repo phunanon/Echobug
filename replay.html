@@ -6,125 +6,217 @@
 <title>Echobug Replay</title>
 <!-- Decodes Echobug's quick replay (see quick() in echobug.c) from the phone camera. Works offline. -->
 <style>
-  :root { color-scheme: dark; font: 16px system-ui, sans-serif; }
-  body { margin: 0; background: #111; color: #eee; }
-  #cam { position: relative; }
-  video { width: 100%; display: block; background: #000; }
-  #reticle { position: absolute; left: 35%; top: 50%; width: 30%; aspect-ratio: 1; transform: translateY(-50%);
-             border: 2px dashed #ff0; box-sizing: border-box; pointer-events: none; }
-  main { padding: 12px 16px; }
-  #thumb { width: 144px; image-rendering: pixelated; display: none; float: right; margin-left: 12px; }
-  #out { white-space: pre-wrap; word-break: break-all; font: 1.3rem ui-monospace, monospace; min-height: 2em; }
-  .bad { color: #f66; text-decoration: underline wavy; }
-  button { font: inherit; padding: 8px 14px; margin: 8px 8px 0 0; }
+  :root { color-scheme: dark; --bg: #0c0e13; --card: #161a22; --line: #262c38; --text: #eef1f6; --dim: #8a93a6;
+          --amber: #ffc94d; --red: #ff4d5e; font: 16px/1.45 system-ui, sans-serif; }
+  body { margin: 0; color: var(--text); min-height: 100vh;
+         background: radial-gradient(120% 60% at 50% 0%, #1b2130 0%, var(--bg) 60%) fixed; }
+  main { max-width: 520px; margin: auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 18px; }
+  header h1 { margin: 0; font-size: 1.4rem; letter-spacing: .02em; }
+  header h1 span { color: var(--amber); }
+  #status { margin: 4px 0 0; color: var(--dim); font-size: .95rem; min-height: 1.4em; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; }
+
+  /* The camera shows only what's analysed: the middle of the video, its width set from W */
+  #cam { position: relative; width: min(100%, 46vh); aspect-ratio: 1; margin: auto; overflow: hidden; background: #000;
+         box-shadow: 0 10px 40px #0008; transition: border-color .3s, box-shadow .3s; }
+  video { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  #live { position: absolute; left: 0; bottom: 0; width: 100%; height: 22%; pointer-events: none; }
+  #badge { position: absolute; top: 12px; left: 12px; padding: 3px 10px; border-radius: 99px; font: 600 .8rem ui-monospace, monospace;
+           background: #000a; color: var(--red); display: none; }
+  .rec #cam { border-color: var(--red); animation: glow 1.6s ease-in-out infinite; }
+  .rec #badge { display: block; }
+  @keyframes glow { 50% { box-shadow: 0 0 0 4px #ff4d5e44, 0 10px 40px #0008; } }
+
+  #rec { width: 76px; height: 76px; margin: auto; border-radius: 50%; border: 4px solid var(--text); background: none;
+         display: grid; place-items: center; cursor: pointer; }
+  #rec::after { content: ''; width: 54px; height: 54px; border-radius: 50%; background: var(--red); transition: all .2s; }
+  .rec #rec::after { width: 28px; height: 28px; border-radius: 6px; }
+
+  #msg { padding: 16px 18px; }
+  #msg h2, summary { margin: 0 0 8px; font-size: .8rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+  #out { white-space: pre-wrap; word-break: break-all; font: 600 1.7rem ui-monospace, monospace; letter-spacing: .06em; min-height: 1.5em; }
+  #out:empty::before { content: 'Nothing yet'; color: #4a5263; font-weight: 400; }
+  .bad { color: var(--red); text-decoration: underline wavy; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+  .row button, .row label { font: inherit; font-size: .9rem; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line);
+                            background: #1e2430; color: var(--text); cursor: pointer; }
+  .row input { accent-color: var(--amber); margin: 0 6px 0 0; }
+
+  details { padding: 14px 18px; }
+  summary { margin: 0; cursor: pointer; }
+  #thumb { width: 112px; display: none; float: right; margin: 10px 0 8px 12px; border-radius: 10px; image-rendering: pixelated; }
+  #scroll { overflow-x: auto; clear: both; border-radius: 8px; background: #0e1118; }
+  #trace { display: block; }
+  #spells { font: .8rem ui-monospace, monospace; color: var(--dim); overflow-wrap: anywhere; margin: 10px 0 0; }
 </style>
 </head>
 <body>
-<div id="cam"><video id="v" autoplay muted playsinline></video><div id="reticle"></div></div>
 <main>
-  <canvas id="thumb" width="192" height="192"></canvas>
-  <p id="status">Starting camera…</p>
-  <div id="out"></div>
-  <button id="rec">Record</button><button id="copy">Copy</button><button id="clear">Clear</button><label><input type="checkbox" id="raw"> trits</label>
+  <header><h1>Echobug <span>Replay</span></h1><p id="status">Starting camera…</p></header>
+  <div id="cam" class="card"><video id="v" autoplay muted playsinline></video><canvas id="live"></canvas><div id="badge"></div></div>
+  <button id="rec" aria-label="Record"></button>
+  <section id="msg" class="card">
+    <h2>Message</h2>
+    <div id="out"></div>
+    <div class="row"><button id="copy">Copy</button><button id="clear">Clear</button><label><input type="checkbox" id="raw">Trits</label></div>
+  </section>
+  <details class="card">
+    <summary>Diagnostics</summary>
+    <canvas id="thumb" width="128" height="128"></canvas>
+    <p id="spells">Record a replay to see what the camera saw: where the LEDs went, and their brightness over time.</p>
+    <div id="scroll"><canvas id="trace" height="0"></canvas></div>
+  </details>
 </main>
 <script>
 const $ = id => document.getElementById(id), video = $('v'), say = s => $('status').textContent = s;
 const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ ';  // triplet values 0-26 (111 = A … 333 = space)
 
-// Recording: each frame keeps the reticle (the middle W of the video's width), as N×N red then blue values
-const N = 48, P = N * N, W = .3, cx = Object.assign(document.createElement('canvas'), { width: N, height: N })
-  .getContext('2d', { willReadFrequently: true });
-let rec = null;
+// Recording: the preview (the middle W of the video's width) is taken as N×N brightnesses, and each
+// frame keeps its brightest 3×3 average (a lone pixel's is mostly noise) and where that was, and the
+// brightest in each of a G×G grid's cells (1 KiB, so an hour at 30 fps takes ~110 MB)
+const N = 64, P = N * N, G = 32, C = N / G, W = .5;
+const cx = Object.assign(document.createElement('canvas'), { width: N, height: N }).getContext('2d', { willReadFrequently: true });
+video.style.width = 100 / W + '%';
+let rec = null, blocks = [];
 $('rec').onclick = () => {
-  if (!rec) return rec = { t: [], f: [] }, $('rec').textContent = 'Stop', say('Recording: tap 21 for a quick replay');
+  document.body.classList.toggle('rec', !rec);
+  if (!rec) return rec = { t: [], g: [], at: [], top: [], mx: new Uint8Array(P) }, say('Recording: tap 21 on the Echobug, then Stop once it’s done');
   const r = rec;
-  rec = null, $('rec').textContent = 'Record';
-  if (r.f.length) analyse(r);
+  rec = null;
+  if (r.t.length > 1) analyse(r);
 };
-function grab(t) {
-  const vw = video.videoWidth, side = W * vw, f = new Uint8Array(2 * P);
-  cx.drawImage(video, (vw - side) / 2, (video.videoHeight - side) / 2, side, side, 0, 0, N, N);
-  const d = cx.getImageData(0, 0, N, N).data;
-  for (let p = 0; p < P; p++) f[p] = d[4 * p], f[P + p] = d[4 * p + 2];
-  rec.t.push(t), rec.f.push(f);
-  if (rec.f.length % 30 == 0) say(`Recording ${(t - rec.t[0]) / 1000 | 0} s: tap Stop once the replay's done`);
-}
-
-// Analysis: the red LED is where red varies most and blue least, the blue LED the reverse. Each LED's
-// on/off threshold is then where its level splits in two (iterating the midpoint of the two halves' means).
-function analyse({ t, f }) {
-  const s = new Float64Array(4 * P), mx = new Uint8Array(2 * P);  // Σred, Σred², Σblue, Σblue² per pixel; maxima
-  for (const x of f) for (let p = 0; p < 2 * P; p++) {
-    const i = p < P ? p : p + P;
-    s[i] += x[p], s[i + P] += x[p] ** 2, mx[p] = Math.max(mx[p], x[p]);
+const box = (b, p) => b[p - N - 1] + b[p - N] + b[p - N + 1] + b[p - 1] + b[p] + b[p + 1] + b[p + N - 1] + b[p + N] + b[p + N + 1];
+function keep(r, t, b) {  // records frame b, taken at t
+  const cells = new Uint8Array(G * G);
+  let at = N + 1, top = 0;
+  for (let p = N + 1; p < P - N - 1; p++) {
+    const s = box(b, p) / 9, c = ((p / N | 0) / C | 0) * G + (p % N / C | 0);
+    cells[c] = Math.max(cells[c], s);
+    if (s > top) top = s, at = p;
   }
-  const sd = (c, p) => Math.sqrt(s[2 * c * P + P + p] / f.length - (s[2 * c * P + p] / f.length) ** 2);
-  const score = p => sd(0, p) - sd(1, p);
-  let red = 0, blue = 0;
-  for (let p = 0; p < P; p++) { if (score(p) > score(red)) red = p; if (score(p) < score(blue)) blue = p; }
-  const on = v => {
-    const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
-    let m = (Math.min(...v) + Math.max(...v)) / 2;
-    for (let i = 0; i < 10; i++) m = (avg(v.filter(x => x >= m)) + avg(v.filter(x => x < m))) / 2;
-    return v.map(x => x >= m);
-  };
-  const L = on(f.map(x => x[P + blue])), R = on(f.map(x => x[red]));
-  cur = cand = 0, curT = candT = t[0], trits = [], b = -1;
-  t.forEach((x, i) => feed(x, L[i] | R[i] << 1));
-  render();
-  say($('status').textContent + ' · circled: where the LEDs were seen');
-  // The reticle's brightest red and blue, with the spots taken as the LEDs circled
-  const img = cx.createImageData(N, N), th = $('thumb').getContext('2d'), k = th.canvas.width / N;
-  for (let p = 0; p < P; p++) img.data.set([mx[p], 0, mx[P + p], 255], 4 * p);
-  cx.putImageData(img, 0, 0);
-  th.imageSmoothingEnabled = false, th.drawImage(cx.canvas, 0, 0, N * k, N * k), th.lineWidth = 2;
-  for (const [p, c] of [[red, '#f66'], [blue, '#6af']])
-    th.strokeStyle = c, th.beginPath(), th.arc((p % N + .5) * k, ((p / N | 0) + .5) * k, 3 * k, 0, 7), th.stroke();
-  $('thumb').style.display = 'block';
+  for (let p = 0; p < P; p++) r.mx[p] = Math.max(r.mx[p], b[p]);
+  r.t.push(t), r.g.push(cells), r.at.push(at), r.top.push(top);
+}
+function grab(t) {
+  const vw = video.videoWidth, side = W * vw;
+  cx.drawImage(video, (vw - side) / 2, (video.videoHeight - side) / 2, side, side, 0, 0, N, N);
+  const d = cx.getImageData(0, 0, N, N).data, b = new Uint8Array(P);
+  for (let p = 0; p < P; p++) b[p] = Math.max(d[4 * p], d[4 * p + 1], d[4 * p + 2]);
+  keep(rec, t, b);
+  // Live: the recording time, and the last few seconds' brightest
+  const s = (t - rec.t[0]) / 1000 | 0, g = $('live').getContext('2d'), w = g.canvas.width = 240, h = g.canvas.height = 48;
+  $('badge').textContent = `● REC ${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`;
+  g.strokeStyle = '#ffc94d', g.lineWidth = 2, g.beginPath();
+  rec.top.slice(-w / 2).forEach((x, i) => g.lineTo(2 * i, h - 2 - x * (h - 4) / 255));
+  g.stroke();
 }
 
-// Decoding: each trit steps the LED state (off, L, R, both) forward; a state held 350+ ms ends a block of
-// triplets plus a checksum. A replay starts after 3+ s dark, and has no 2 s dark once its first block is in.
-// A state counts once seen in two frames in a row.
-let cur, curT, cand, candT, b, trits, blocks = [];
-function feed(t, s) {
-  if (s !== cand) return cand = s, candT = t;
-  if (s !== cur) trits.push(s - cur & 3), cur = s, curT = candT;
-  if (t - curT > 350 && trits.length) block();
-  if (!cur && t - curT > 2000 && b > 0) b = -1;
-  if (!cur && t - curT > 3000 && b < 0) b = 0;
+// Analysis: the LEDs are lit when brightness is above where its levels split in two (iterating the
+// midpoint of the two halves' means). The LEDs toggle for each trit, staying that way for U ms per
+// unit of it; a spell of 4+ units ends a block of triplets plus a checksum. A replay starts after
+// 3+ s dark, and has no spell of 6+ units until it's done.
+const U = 150;
+const avg = a => a.reduce((x, y) => x + y, 0) / a.length, med = a => a.sort((x, y) => x - y)[a.length >> 1];
+const split = v => {  // [dark level, lit level, threshold]
+  let lo, hi, m = (v.reduce((a, x) => Math.min(a, x)) + v.reduce((a, x) => Math.max(a, x))) / 2;
+  for (let i = 0; i < 10; i++) lo = avg(v.filter(x => x < m)), hi = avg(v.filter(x => x >= m)), m = (lo + hi) / 2;
+  return [lo, hi, m];
+};
+function analyse({ t, g, at, top, mx }) {
+  // Where the LEDs are: each frame's brightest, in frames at least as bright as the average lit one.
+  // Each frame is then read from the grid cells within one of where they were (between such frames
+  // either side, by time), so they're followed as the phone moves, but reflections elsewhere (brightest
+  // while the LEDs are dark), even nearby, don't count.
+  const bright = split(top)[1], seen = top.map((x, i) => i).filter(i => top[i] >= bright);
+  let j = 0;
+  const v = g.map((cells, i) => {
+    while (j + 1 < seen.length && t[seen[j + 1]] <= t[i]) j++;
+    const a = seen[j], c = seen[Math.min(j + 1, seen.length - 1)], w = t[c] > t[a] ? Math.min(1, Math.max(0, (t[i] - t[a]) / (t[c] - t[a]))) : 0;
+    const x0 = ((1 - w) * (at[a] % N) + w * (at[c] % N)) / C | 0, y0 = ((1 - w) * (at[a] / N | 0) + w * (at[c] / N | 0)) / C | 0;
+    let best = 0;
+    for (let y = Math.max(0, y0 - 1); y <= Math.min(G - 1, y0 + 1); y++)
+      for (let x = Math.max(0, x0 - 1); x <= Math.min(G - 1, x0 + 1); x++) best = Math.max(best, cells[y * G + x]);
+    return best;
+  });
+  const [lo, hi, m] = split(v);
+
+  // A spell's length is the time each frame spent in it: frames exposed across a toggle are part lit,
+  // by how far they are between the nearby frames' dark and lit levels (medians, so as to skip part-lit frames)
+  const level = (i, up) => med(v.slice(Math.max(0, i - 30), i + 30).filter(x => x >= m == up)) ?? (up ? hi : lo);
+  // A dropped frame's time is split by the frames either side
+  const T = med(t.slice(1).map((x, i) => x - t[i]));
+  const sp = [];  // [lit, ms] spells
+  let was = v[0] >= m, spent = [0, 0], q = [0, 0], ap = +was;  // ms dark, lit; the last frame's
+  for (let i = 1; i < t.length; i++) {
+    const l = level(i, 0), a = Math.min(1, Math.max(0, (v[i] - l) / (level(i, 1) - l))), lit = v[i] >= m;
+    const dt = t[i] - t[i - 1], e = Math.min(dt, T), on = a * e + (a + ap) / 2 * (dt - e), c = [dt - on, on];
+    const p = q;
+    ap = a, q = c, spent[0] += c[0], spent[1] += c[1];
+    if (lit == was && i < t.length - 1) continue;
+    sp.push([was, spent[+was]]);
+    spent[+lit] = p[+lit] + c[+lit], was = lit;
+  }
+  // Glare (saturated, part-lit frames reading as lit) lengthens lit spells at the dark ones' expense:
+  // take off whatever best fits U ms units
+  const len = (o, [lit, d]) => lit ? d - o : d + o;
+  const misfit = o => sp.reduce((e, s) => e + (len(o, s) < 4.5 * U && (len(o, s) / U - Math.round(len(o, s) / U)) ** 2), 0);
+  let o = 0;
+  for (let x = -.3 * U; x < .7 * U; x += 2) if (misfit(x) < misfit(o)) o = x;
+
+  let b = -1, trits = [];
+  for (const s of sp) {
+    const d = len(o, s), u = Math.max(1, Math.round(d / U));
+    if (u < 4) { trits.push(u); continue; }
+    if (b >= 0 && trits.length >= 6) {  // a block (shorter runs are other LED activity, such as mode flashes)
+      const k = trits.length, val = [];
+      for (let j = 0; j + 2 < k; j += 3) val.push((trits[j] - 1) * 9 + (trits[j + 1] - 1) * 3 + trits[j + 2] - 1);
+      const sum = val.pop(), ok = k % 3 == 0 && val.reduce((a, x) => a + x, 0) % 27 == sum;
+      if (ok || !blocks[b]?.ok) blocks[b] = { ok, v: val };  // a rerun fills in bad blocks
+      b++;
+    }
+    trits = [];
+    if (d > 6 * U) b = !s[0] && d > 3000 ? 0 : -1;
+  }
+  render();
+
+  // Diagnostics: the preview's brightest over the recording, with where the LEDs were seen lit; the
+  // spells; and the LEDs' brightness over time, lit frames in amber
+  const img = cx.createImageData(N, N), th = $('thumb').getContext('2d'), k = th.canvas.width / N;
+  for (let p = 0; p < P; p++) img.data.set([mx[p] / 2, mx[p] / 2, mx[p] / 2, 255], 4 * p);
+  cx.putImageData(img, 0, 0);
+  th.imageSmoothingEnabled = false, th.drawImage(cx.canvas, 0, 0, N * k, N * k), th.fillStyle = '#ffc94d';
+  for (const i of seen) th.fillRect(at[i] % N * k, (at[i] / N | 0) * k, k, k);
+  th.canvas.style.display = 'block';
+  $('spells').textContent = `${((t.length - 1) * 1000 / (t.at(-1) - t[0])).toFixed(0)} fps · ${((t.length * (G * G + 24) + P) / 1024).toFixed(0)} KiB · ${sp.length} flashes/gaps · ` +
+    `ms lit (+) and dark (−), less ${o} ms glare: ` + sp.map(s => (s[0] ? '+' : '−') + Math.round(len(o, s))).join(' ');
+  const tr = $('trace').getContext('2d');
+  tr.canvas.width = 2 * v.length, tr.canvas.height = 64;
+  v.forEach((x, i) => { tr.fillStyle = x >= m ? '#ffc94d' : '#3d5a80'; tr.fillRect(2 * i, 64 - x * 64 / 255, 2, x * 64 / 255); });
 }
-function block() {
-  const k = trits.length, v = [];
-  for (let j = 0; j + 2 < k; j += 3) v.push((trits[j] - 1) * 9 + (trits[j + 1] - 1) * 3 + trits[j + 2] - 1);
-  trits = [];
-  if (b < 0 || k < 6) return;  // not in a replay, or other LED activity (such as typing 21)
-  const sum = v.pop(), ok = k % 3 == 0 && v.reduce((a, x) => a + x, 0) % 27 == sum;
-  if (ok || !blocks[b]?.ok) blocks[b] = { ok, v };  // a rerun fills in bad blocks
-  b++;
-}
+
 function render() {
   $('out').replaceChildren(...blocks.map(x => Object.assign(document.createElement('span'), {
-    className: x.ok ? '' : 'bad',
-    textContent: $('raw').checked ? x.v.map(n => [n / 9 | 0, n / 3 % 3 | 0, n % 3].map(d => d + 1).join('') + ' ').join('')
+    className: x?.ok ? '' : 'bad',
+    textContent: !x ? '?' : $('raw').checked ? x.v.map(n => [n / 9 | 0, n / 3 % 3 | 0, n % 3].map(d => d + 1).join('') + ' ').join('')
       : x.v.map(n => A[n]).join('')
   })));
-  const bad = blocks.filter(x => !x.ok).length;
-  say(`${blocks.length} blocks` + (bad ? `, ${bad} bad (underlined): tap 21 again (it's back in command mode) and record that to fill them in` : ''));
+  const bad = blocks.filter(x => !x?.ok).length;
+  say(!blocks.length ? 'No blocks found: see Diagnostics below, and try again' : `${blocks.length} block${blocks.length > 1 ? 's' : ''}` +
+    (bad ? `, ${bad} bad (underlined): tap 21 again and record it to fill them in` : ', all checked'));
 }
 $('raw').onchange = render;
-$('clear').onclick = () => { blocks = []; render(); };
-$('copy').onclick = () => navigator.clipboard.writeText($('out').textContent);
+$('clear').onclick = () => { blocks = []; render(); say('Cleared'); };
+$('copy').onclick = () => navigator.clipboard.writeText($('out').textContent).then(() => say('Copied'));
 
 const loop = () => video.requestVideoFrameCallback ? video.requestVideoFrameCallback(frame) : requestAnimationFrame(frame);
-function frame(t) {
-  if (rec) grab(t);
+function frame(now, meta) {
+  if (rec) grab(meta?.captureTime || now);
   loop();
 }
 navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', frameRate: { ideal: 60 } } }).then(st => {
   video.srcObject = st;
   navigator.wakeLock?.request('screen').catch(() => {});
-  say('Fit both LEDs in the square, then tap Record');
+  say('Aim at the LEDs, then tap Record');
   loop();
 }, e => say('Camera unavailable: ' + e.message));
 </script>

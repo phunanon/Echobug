@@ -8,7 +8,7 @@
 Main components:
 - An ATtiny85-20PU (micro-controller chip)
 - A MB85RC256V (FRAM memory chip, breakout board)
-- Two LEDs (Left blue, Right red)
+- Two LEDs (Left yellow, Right red)
 - Two push buttons to encode `1` (Left), `2` (Right), `3` (Left+Right)
 - CR2032 button battery
 

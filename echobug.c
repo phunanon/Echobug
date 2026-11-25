@@ -6,14 +6,14 @@
 #include <util/delay.h>
 #include "fram.h"
 
-#define L _BV(PB3)  // left (blue) button/LED: trit 1
+#define L _BV(PB3)  // left (yellow) button/LED: trit 1
 #define R _BV(PB4)  // right (red) button/LED: trit 2
 #define B (L | R)   // both: trit 3
 #define NEVER 0xFFFF
 
 enum { DOZE, COMPOSE, COMMAND, HAND, QUICK, WIPE };
 
-static uint8_t leds, blink, state;  // LEDs to light; ticks until they go out; quick replay's LED state
+static uint8_t leds, blink, state;  // LEDs to light; ticks until they go out; quick replay's lit LEDs
 static uint16_t left, end;   // ticks until input() times out; bytes stored (each a nonzero triplet)
 
 EMPTY_INTERRUPT(PCINT0_vect);  // a button press only needs to wake the chip
@@ -143,12 +143,14 @@ static uint8_t hand(void) {
     return COMMAND;
 }
 
-// Quick replay: the LEDs' four states (off, L, R, both) step forward by each trit, so every trit
-// changes them, for 100 ms (3 camera frames at 30 fps). Blocks of up to 9 triplets end with a
-// checksum triplet (sum of the triplets' values 0-26, mod 27), then hold for 500 ms.
-static bool send(uint8_t v) {  // returns whether a button was pressed
+// Quick replay: both LEDs act as one light (so a camera needn't tell them apart), toggling for each
+// trit and staying that way for 150 ms (4.5 camera frames at 30 fps) per unit of the trit. Blocks of up
+// to 9 triplets end with a checksum triplet (sum of the triplets' values 0-26, mod 27), then a toggle
+// held for 750 ms.
+static bool hold(uint8_t n) { return show(state ^= B, n * 15); }  // returns whether a button was pressed
+static bool send(uint8_t v) {
     for (int8_t s = 4; s >= 0; s -= 2)
-        if (show((state = (state + (v >> s & 3)) & 3) << 3, 10)) return true;
+        if (hold(v >> s & 3)) return true;
     return false;
 }
 
@@ -157,10 +159,10 @@ static uint8_t quick(void) {
     state = 0;
     if (show(0, 500)) return COMMAND;
     for (uint16_t i = 0;; i++) {
-        if (i % 9 == 0 || i == end) {
+        if (i && (i % 9 == 0 || i == end)) {
             sum %= 27;
-            if (i && send((sum / 9 + 1) << 4 | (sum / 3 % 3 + 1) << 2 | (sum % 3 + 1))) return COMMAND;
-            if (show(state << 3, 50) || i == end) return COMMAND;
+            if (send((sum / 9 + 1) << 4 | (sum / 3 % 3 + 1) << 2 | (sum % 3 + 1)) || hold(5) || i == end)
+                return COMMAND;
             sum = 0;
         }
         uint8_t v = at(i);

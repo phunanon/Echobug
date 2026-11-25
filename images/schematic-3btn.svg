@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 582" width="940" height="582" font-family="sans-serif" font-size="13">
+  <defs>
+    <g id="vcc" stroke="#222" stroke-width="2"><line x1="0" y1="0" x2="0" y2="-10"/><line x1="-10" y1="-10" x2="10" y2="-10"/><text x="0" y="-15" text-anchor="middle" font-size="11" stroke="none" fill="#222">VCC</text></g>
+    <g id="gnd" stroke="#222" stroke-width="2"><line x1="0" y1="0" x2="0" y2="10"/><line x1="-10" y1="10" x2="10" y2="10"/><line x1="-6" y1="14" x2="6" y2="14"/><line x1="-2" y1="18" x2="2" y2="18"/></g>
+    <g id="nc" stroke="#222" stroke-width="2"><line x1="-5" y1="-5" x2="5" y2="5"/><line x1="-5" y1="5" x2="5" y2="-5"/></g>
+  </defs>
+  <rect width="940" height="582" fill="#fff"/>
+  <text x="20" y="30" font-size="18" font-weight="bold" fill="#222">Echobug schematic (three buttons)</text>
+
+  <g stroke="#222" stroke-width="2" fill="none">
+    <!-- Left button/LED on PB3 -->
+    <use href="#vcc" x="200" y="70"/>
+    <line x1="200" y1="70" x2="200" y2="80"/>
+    <rect x="192" y="80" width="16" height="40"/>
+    <line x1="200" y1="120" x2="200" y2="135"/>
+    <polygon points="190,135 210,135 200,152"/><line x1="190" y1="152" x2="210" y2="152"/>
+    <line x1="200" y1="152" x2="200" y2="225"/>
+    <path d="M200,210 H283 A7,7 0 0 1 297,210 H350"/>
+    <line x1="200" y1="225" x2="200" y2="265"/>
+    <line x1="200" y1="265" x2="200" y2="280"/>
+    <circle cx="200" cy="283" r="3"/><circle cx="200" cy="313" r="3"/>
+    <line x1="188" y1="281" x2="188" y2="315"/><line x1="178" y1="298" x2="188" y2="298"/>
+    <line x1="200" y1="316" x2="200" y2="330"/>
+    <use href="#gnd" x="200" y="330"/>
+
+    <!-- Right button/LED on PB4 -->
+    <use href="#vcc" x="290" y="70"/>
+    <line x1="290" y1="70" x2="290" y2="80"/>
+    <rect x="282" y="80" width="16" height="40"/>
+    <line x1="290" y1="120" x2="290" y2="135"/>
+    <polygon points="280,135 300,135 290,152"/><line x1="280" y1="152" x2="300" y2="152"/>
+    <line x1="290" y1="152" x2="290" y2="285"/>
+    <line x1="290" y1="270" x2="350" y2="270"/>
+    <line x1="290" y1="285" x2="290" y2="325"/>
+    <line x1="290" y1="325" x2="290" y2="340"/>
+    <circle cx="290" cy="343" r="3"/><circle cx="290" cy="373" r="3"/>
+    <line x1="278" y1="341" x2="278" y2="375"/><line x1="268" y1="358" x2="278" y2="358"/>
+    <line x1="290" y1="376" x2="290" y2="390"/>
+    <use href="#gnd" x="290" y="390"/>
+
+    <!-- Button 3 (both): grounds PB3 and PB4 through a diode each, so they're never joined -->
+    <polyline points="200,272 60,272 60,340"/>
+    <polygon points="50,340 70,340 60,357"/><line x1="50" y1="357" x2="70" y2="357"/>
+    <polyline points="60,357 60,430 320,430 320,387"/>
+    <polygon points="310,370 330,370 320,387"/><line x1="310" y1="387" x2="330" y2="387"/>
+    <polyline points="320,370 320,332 290,332"/>
+    <line x1="100" y1="430" x2="100" y2="440"/>
+    <circle cx="100" cy="443" r="3"/><circle cx="100" cy="473" r="3"/>
+    <line x1="88" y1="441" x2="88" y2="475"/><line x1="78" y1="458" x2="88" y2="458"/>
+    <line x1="100" y1="476" x2="100" y2="490"/>
+    <use href="#gnd" x="100" y="490"/>
+
+    <!-- ATtiny85 -->
+    <path d="M380,110 H440 A10,10 0 0 0 460,110 H520 V360 H380 Z"/>  <!-- notch at the top -->
+    <line x1="350" y1="150" x2="380" y2="150"/><line x1="350" y1="210" x2="380" y2="210"/>
+    <line x1="350" y1="270" x2="380" y2="270"/><line x1="350" y1="330" x2="380" y2="330"/>
+    <line x1="520" y1="150" x2="550" y2="150"/><line x1="520" y1="210" x2="550" y2="210"/>
+    <line x1="520" y1="270" x2="550" y2="270"/><line x1="520" y1="330" x2="550" y2="330"/>
+    <use href="#nc" x="350" y="150"/>
+    <use href="#gnd" x="350" y="330"/>
+    <line x1="550" y1="150" x2="550" y2="130"/><use href="#vcc" x="550" y="130"/>
+
+    <!-- FRAM connections -->
+    <polyline points="550,210 590,210 590,198"/>
+    <rect x="582" y="158" width="16" height="40"/>
+    <polyline points="590,158 590,140 660,140"/>
+    <polyline points="550,270 610,270 610,260 660,260"/>
+    <polyline points="550,330 630,330 630,300 660,300"/>
+    <line x1="640" y1="180" x2="660" y2="180"/><use href="#gnd" x="640" y="180"/>
+    <line x1="645" y1="220" x2="660" y2="220"/><use href="#nc" x="645" y="220"/>
+    <line x1="645" y1="340" x2="660" y2="340"/><use href="#nc" x="645" y="340"/>
+    <line x1="645" y1="380" x2="660" y2="380"/><use href="#nc" x="645" y="380"/>
+    <line x1="645" y1="420" x2="660" y2="420"/><use href="#nc" x="645" y="420"/>
+    <rect x="660" y="115" width="230" height="330"/>
+
+    <!-- Battery and decoupling -->
+    <use href="#vcc" x="440" y="430"/>
+    <line x1="440" y1="430" x2="440" y2="452"/>
+    <line x1="425" y1="452" x2="455" y2="452"/><line x1="433" y1="460" x2="447" y2="460" stroke-width="4"/>
+    <line x1="440" y1="460" x2="440" y2="480"/><use href="#gnd" x="440" y="480"/>
+    <use href="#vcc" x="350" y="430"/>
+    <line x1="350" y1="430" x2="350" y2="452"/>
+    <line x1="338" y1="452" x2="362" y2="452"/><path d="M338,466 Q350,458 362,466"/>
+    <line x1="350" y1="462" x2="350" y2="480"/><use href="#gnd" x="350" y="480"/>
+    <use href="#vcc" x="560" y="430"/>
+    <line x1="560" y1="430" x2="560" y2="452"/>
+    <line x1="548" y1="452" x2="572" y2="452"/><line x1="548" y1="462" x2="572" y2="462"/>
+    <line x1="560" y1="462" x2="560" y2="480"/><use href="#gnd" x="560" y="480"/>
+  </g>
+
+  <g fill="#222" stroke="none">
+    <circle cx="200" cy="210" r="4"/><circle cx="290" cy="270" r="4"/>
+    <circle cx="200" cy="272" r="4"/><circle cx="290" cy="332" r="4"/><circle cx="100" cy="430" r="4"/>
+    <text x="74" y="353">1N4148</text>
+    <text x="334" y="383">1N4148</text>
+    <text x="72" y="455" text-anchor="end">button 3</text><text x="72" y="471" text-anchor="end">(both)</text>
+    <circle cx="392" cy="124" r="4"/>  <!-- ATtiny85 pin 1 dot -->
+    <!-- component labels -->
+    <text x="186" y="104" text-anchor="end">1k</text>
+    <text x="186" y="149" text-anchor="end">LED L (yellow)</text>
+    <text x="172" y="302" text-anchor="end">button 1 (Left)</text>
+    <text x="276" y="104" text-anchor="end">1k</text>
+    <text x="276" y="149" text-anchor="end">LED R (red)</text>
+    <text x="262" y="362" text-anchor="end">button 2 (Right)</text>
+    <text x="576" y="182" text-anchor="end">100Ω</text>
+    <!-- ATtiny85 -->
+    <text x="450" y="240" text-anchor="middle" font-weight="bold">ATtiny85</text>
+    <text x="388" y="154">PB5/RST</text><text x="388" y="214">PB3</text><text x="388" y="274">PB4</text><text x="388" y="334">GND</text>
+    <text x="512" y="154" text-anchor="end">VCC</text><text x="512" y="214" text-anchor="end">PB2</text><text x="512" y="274" text-anchor="end">PB1</text><text x="512" y="334" text-anchor="end">PB0</text>
+    <g font-size="11" fill="#777">
+      <text x="366" y="145" text-anchor="middle">1</text><text x="366" y="205" text-anchor="middle">2</text>
+      <text x="366" y="265" text-anchor="middle">3</text><text x="366" y="325" text-anchor="middle">4</text>
+      <text x="534" y="145" text-anchor="middle">8</text><text x="534" y="205" text-anchor="middle">7</text>
+      <text x="534" y="265" text-anchor="middle">6</text><text x="534" y="325" text-anchor="middle">5</text>
+    </g>
+    <!-- Breakout -->
+    <text x="668" y="144">VCC</text><text x="668" y="184">GND</text><text x="668" y="224">WP</text><text x="668" y="264">SCL</text>
+    <text x="668" y="304">SDA</text><text x="668" y="344">A2</text><text x="668" y="384">A1</text><text x="668" y="424">A0</text>
+    <text x="800" y="170" text-anchor="middle" font-weight="bold">MB85RC256V</text>
+    <text x="800" y="188" text-anchor="middle">breakout (0x50)</text>
+    <g font-size="12" fill="#555">
+      <text x="800" y="260" text-anchor="middle">on board:</text>
+      <text x="800" y="278" text-anchor="middle">10k SDA → VCC</text>
+      <text x="800" y="296" text-anchor="middle">10k SCL → VCC</text>
+      <text x="800" y="314" text-anchor="middle">~100nF VCC–GND</text>
+    </g>
+    <!-- Battery and decoupling -->
+    <text x="420" y="450" text-anchor="end">+</text>
+    <text x="466" y="462">CR2032</text>
+    <text x="580" y="455">100nF</text>
+    <text x="580" y="471" font-size="11" fill="#555">near the ATtiny</text>
+    <text x="366" y="450">+</text>
+    <text x="330" y="455" text-anchor="end">10–47µF</text>
+    <text x="330" y="471" text-anchor="end" font-size="11" fill="#555">electrolytic, near the battery</text>
+    <!-- Notes -->
+    <g font-size="12" fill="#555">
+      <text x="20" y="552">Diodes (band = cathode, towards button 3): button 3 reads as 1 + 2, as ~0.6 V is below a low input's 0.3 × VCC</text>
+      <text x="20" y="534">✕ = not connected (RESET has an internal pull-up; WP, A0–A2 have internal pull-downs)</text>
+      <text x="20" y="570">Bit-banged I2C: PB0 = SDA, PB1 = SCL; PB2 powers the FRAM (output high); every other pin is open-drain only: output low or input.</text>
+    </g>
+  </g>
+</svg>

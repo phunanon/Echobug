@@ -139,14 +139,16 @@ static void test_empty(void) {  // stays in command mode, flashing twice, rather
 static int decode(uint8_t *out) {
     int i = 0, n = 0, k = 0;
     while (sim_log[i].s || dur(i) < 4.9e6) i++;  // the 5 s dark lead-in
-    uint8_t prev = 0, t[30];
+    uint8_t t[30];
     for (i++; i < sim_nlog; i++) {
-        uint8_t s = sim_log[i].s >> 3;
-        t[k++] = (s - prev) & 3;
-        prev = s;
-        assert(dur(i) > 99e3);  // 3 frames at 30 fps
-        if (dur(i) < 400e3) continue;
-        if (k % 3 || k < 6) return n;  // past the end
+        long u = (dur(i) + 75e3) / 150e3;  // in 150 ms units
+        assert(sim_log[i].s == B || !sim_log[i].s);
+        if (u < 4) {
+            assert(dur(i) - u * 150e3 < 5e3 && u * 150e3 - dur(i) < 5e3);
+            t[k++] = u;
+            continue;
+        }
+        assert(k % 3 == 0 && k >= 6);
         int sum = 0;
         for (int j = 0; j < k; j += 3) {
             int v = (t[j] - 1) * 9 + (t[j + 1] - 1) * 3 + t[j + 2] - 1;
@@ -154,6 +156,7 @@ static int decode(uint8_t *out) {
             else assert(sum % 27 == v);
         }
         k = 0;
+        if (u > 5) return n;  // dark after the last block
     }
     return n;
 }
@@ -165,7 +168,7 @@ static void test_quick(void) {
     wake();
     to_command();
     type("21");
-    idle(20000);
+    idle(40000);
     type("11");  // back in command mode once done
     idle(1500);
     type("121");  // in compose mode, would store 111

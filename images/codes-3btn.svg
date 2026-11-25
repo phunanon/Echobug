@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="70mm" height="42mm" viewBox="0 0 70 42" font-family="Arial, Helvetica, sans-serif" font-size="1.4" text-anchor="middle">
+  <!-- Pocket cheat sheet of the A-Z codes for the three-button layout (see schematic-3btn.svg): each tap
+       shows the buttons, 1 at the bottom to 3 at the top, tilted 15° as on the board, the one to press solid.
+       Prints at 70 × 42 mm, like reminder-3btn.svg. -->
+  <style>.l { font-size: 3.4px; font-weight: bold; } .o { fill: #fff; stroke: #000; stroke-width: 0.15; } .c { stroke: #888; stroke-width: 0.12; }</style>
+  <defs><g id="t1" transform="rotate(15)"><line y1="-2.3" y2="2.3" class="c"/><circle cy="2.3" r="0.58"/><circle cy="0" r="0.58" class="o"/><circle cy="-2.3" r="0.58" class="o"/></g><g id="t2" transform="rotate(15)"><line y1="-2.3" y2="2.3" class="c"/><circle cy="2.3" r="0.58" class="o"/><circle cy="0" r="0.58"/><circle cy="-2.3" r="0.58" class="o"/></g><g id="t3" transform="rotate(15)"><line y1="-2.3" y2="2.3" class="c"/><circle cy="2.3" r="0.58" class="o"/><circle cy="0" r="0.58" class="o"/><circle cy="-2.3" r="0.58"/></g></defs>
+  <rect x="0.3" y="0.3" width="69.4" height="41.4" rx="1.5" fill="#fff" stroke="#000" stroke-width="0.2"/>
+
+  <g transform="translate(4.80 1.3)"><text y="3.4" class="l">A</text><use href="#t1" x="-2" y="8.1"/><use href="#t1" x="0" y="8.1"/><use href="#t1" x="2" y="8.1"/></g>
+  <g transform="translate(12.35 1.3)"><text y="3.4" class="l">B</text><use href="#t1" x="-2" y="8.1"/><use href="#t1" x="0" y="8.1"/><use href="#t2" x="2" y="8.1"/></g>
+  <g transform="translate(19.90 1.3)"><text y="3.4" class="l">C</text><use href="#t1" x="-2" y="8.1"/><use href="#t1" x="0" y="8.1"/><use href="#t3" x="2" y="8.1"/></g>
+  <g transform="translate(27.45 1.3)"><text y="3.4" class="l">D</text><use href="#t1" x="-2" y="8.1"/><use href="#t2" x="0" y="8.1"/><use href="#t1" x="2" y="8.1"/></g>
+  <g transform="translate(35.00 1.3)"><text y="3.4" class="l">E</text><use href="#t1" x="-2" y="8.1"/><use href="#t2" x="0" y="8.1"/><use href="#t2" x="2" y="8.1"/></g>
+  <g transform="translate(42.55 1.3)"><text y="3.4" class="l">F</text><use href="#t1" x="-2" y="8.1"/><use href="#t2" x="0" y="8.1"/><use href="#t3" x="2" y="8.1"/></g>
+  <g transform="translate(50.10 1.3)"><text y="3.4" class="l">G</text><use href="#t1" x="-2" y="8.1"/><use href="#t3" x="0" y="8.1"/><use href="#t1" x="2" y="8.1"/></g>
+  <g transform="translate(57.65 1.3)"><text y="3.4" class="l">H</text><use href="#t1" x="-2" y="8.1"/><use href="#t3" x="0" y="8.1"/><use href="#t2" x="2" y="8.1"/></g>
+  <g transform="translate(65.20 1.3)"><text y="3.4" class="l">I</text><use href="#t1" x="-2" y="8.1"/><use href="#t3" x="0" y="8.1"/><use href="#t3" x="2" y="8.1"/></g>
+  <g transform="translate(4.80 13.5)"><text y="3.4" class="l">J</text><use href="#t2" x="-2" y="8.1"/><use href="#t1" x="0" y="8.1"/><use href="#t1" x="2" y="8.1"/></g>
+  <g transform="translate(12.35 13.5)"><text y="3.4" class="l">K</text><use href="#t2" x="-2" y="8.1"/><use href="#t1" x="0" y="8.1"/><use href="#t2" x="2" y="8.1"/></g>
+  <g transform="translate(19.90 13.5)"><text y="3.4" class="l">L</text><use href="#t2" x="-2" y="8.1"/><use href="#t1" x="0" y="8.1"/><use href="#t3" x="2" y="8.1"/></g>
+  <g transform="translate(27.45 13.5)"><text y="3.4" class="l">M</text><use href="#t2" x="-2" y="8.1"/><use href="#t2" x="0" y="8.1"/><use href="#t1" x="2" y="8.1"/></g>
+  <g transform="translate(35.00 13.5)"><text y="3.4" class="l">N</text><use href="#t2" x="-2" y="8.1"/><use href="#t2" x="0" y="8.1"/><use href="#t2" x="2" y="8.1"/></g>
+  <g transform="translate(42.55 13.5)"><text y="3.4" class="l">O</text><use href="#t2" x="-2" y="8.1"/><use href="#t2" x="0" y="8.1"/><use href="#t3" x="2" y="8.1"/></g>
+  <g transform="translate(50.10 13.5)"><text y="3.4" class="l">P</text><use href="#t2" x="-2" y="8.1"/><use href="#t3" x="0" y="8.1"/><use href="#t1" x="2" y="8.1"/></g>
+  <g transform="translate(57.65 13.5)"><text y="3.4" class="l">Q</text><use href="#t2" x="-2" y="8.1"/><use href="#t3" x="0" y="8.1"/><use href="#t2" x="2" y="8.1"/></g>
+  <g transform="translate(65.20 13.5)"><text y="3.4" class="l">R</text><use href="#t2" x="-2" y="8.1"/><use href="#t3" x="0" y="8.1"/><use href="#t3" x="2" y="8.1"/></g>
+  <g transform="translate(4.80 25.7)"><text y="3.4" class="l">S</text><use href="#t3" x="-2" y="8.1"/><use href="#t1" x="0" y="8.1"/><use href="#t1" x="2" y="8.1"/></g>
+  <g transform="translate(12.35 25.7)"><text y="3.4" class="l">T</text><use href="#t3" x="-2" y="8.1"/><use href="#t1" x="0" y="8.1"/><use href="#t2" x="2" y="8.1"/></g>
+  <g transform="translate(19.90 25.7)"><text y="3.4" class="l">U</text><use href="#t3" x="-2" y="8.1"/><use href="#t1" x="0" y="8.1"/><use href="#t3" x="2" y="8.1"/></g>
+  <g transform="translate(27.45 25.7)"><text y="3.4" class="l">V</text><use href="#t3" x="-2" y="8.1"/><use href="#t2" x="0" y="8.1"/><use href="#t1" x="2" y="8.1"/></g>
+  <g transform="translate(35.00 25.7)"><text y="3.4" class="l">W</text><use href="#t3" x="-2" y="8.1"/><use href="#t2" x="0" y="8.1"/><use href="#t2" x="2" y="8.1"/></g>
+  <g transform="translate(42.55 25.7)"><text y="3.4" class="l">X</text><use href="#t3" x="-2" y="8.1"/><use href="#t2" x="0" y="8.1"/><use href="#t3" x="2" y="8.1"/></g>
+  <g transform="translate(50.10 25.7)"><text y="3.4" class="l">Y</text><use href="#t3" x="-2" y="8.1"/><use href="#t3" x="0" y="8.1"/><use href="#t1" x="2" y="8.1"/></g>
+  <g transform="translate(57.65 25.7)"><text y="3.4" class="l">Z</text><use href="#t3" x="-2" y="8.1"/><use href="#t3" x="0" y="8.1"/><use href="#t2" x="2" y="8.1"/></g>
+  <g transform="translate(65.20 25.7)"><text y="3.4" font-weight="bold" font-size="1.8">space</text><use href="#t3" x="-2" y="8.1"/><use href="#t3" x="0" y="8.1"/><use href="#t3" x="2" y="8.1"/></g>
+  <text x="2.5" y="40" text-anchor="start" font-weight="bold" font-size="2">A–Z · 3 taps</text>
+  <text x="67.5" y="40" text-anchor="end">● press · ○ don't · taps left to right · 1 bottom, 3 top</text>
+</svg>
