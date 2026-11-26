@@ -13,36 +13,40 @@
   main { max-width: 520px; margin: auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 18px; }
   header h1 { margin: 0; font-size: 1.4rem; letter-spacing: .02em; }
   header h1 span { color: var(--amber); }
-  #status { margin: 4px 0 0; color: var(--dim); font-size: .95rem; min-height: 1.4em; }
+  #status { margin: 0 0 10px; color: var(--dim); font-size: .95rem; min-height: 1.4em; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; }
 
   /* The camera shows only what's analysed: the middle of the video, its width set from W */
   #cam { position: relative; width: min(100%, 46vh); aspect-ratio: 1; margin: auto; overflow: hidden; background: #000;
          box-shadow: 0 10px 40px #0008; transition: border-color .3s, box-shadow .3s; }
   video { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
-  #live { position: absolute; left: 0; bottom: 0; width: 100%; height: 22%; pointer-events: none; }
-  #badge { position: absolute; top: 12px; left: 12px; padding: 3px 10px; border-radius: 99px; font: 600 .8rem ui-monospace, monospace;
-           background: #000a; color: var(--red); display: none; }
-  .rec #cam { border-color: var(--red); animation: glow 1.6s ease-in-out infinite; }
+  #live { position: absolute; left: 0; bottom: 12px; width: calc(100% - 69px); height: 57px; pointer-events: none;  /* up to #rec */
+          mask-image: linear-gradient(to left, transparent, #000 15%); }  /* fading in from the right, then off the left edge */
+  #badge { position: absolute; bottom: 12px; left: 12px; z-index: 1; padding: 3px 10px; border-radius: 99px; font: 600 .8rem ui-monospace, monospace;
+           background: #000a; color: var(--red); display: none; }  /* over #live */
+  .rec #cam { border-color: var(--red); box-shadow: 0 0 0 4px #ff4d5e44, 0 10px 40px #0008; }  /* not animated, to spare the frame rate */
   .rec #badge { display: block; }
-  @keyframes glow { 50% { box-shadow: 0 0 0 4px #ff4d5e44, 0 10px 40px #0008; } }
 
-  #rec { width: 76px; height: 76px; margin: auto; border-radius: 50%; border: 4px solid var(--text); background: none;
+  #rec { position: absolute; right: 12px; bottom: 12px; width: 57px; height: 57px; border-radius: 50%;
+         border: 3px solid var(--text); background: none; padding: 0;
          display: grid; place-items: center; cursor: pointer; }
-  #rec::after { content: ''; width: 54px; height: 54px; border-radius: 50%; background: var(--red); transition: all .2s; }
-  .rec #rec::after { width: 28px; height: 28px; border-radius: 6px; }
+  #rec::after { content: ''; width: 40px; height: 40px; border-radius: 50%; background: var(--red); transition: all .2s; }
+  .rec #rec::after { width: 21px; height: 21px; border-radius: 5px; }
 
   #msg { padding: 16px 18px; }
-  #msg h2, summary { margin: 0 0 8px; font-size: .8rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+  summary { font-size: .8rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
   #out { white-space: pre-wrap; word-break: break-all; font: 600 1.7rem ui-monospace, monospace; letter-spacing: .06em; min-height: 1.5em; }
   #out:empty::before { content: 'Nothing yet'; color: #4a5263; font-weight: 400; }
   .bad { color: var(--red); text-decoration: underline wavy; }
+  .sp { position: relative; }
+  .num { float: right; font-weight: 400; color: var(--amber); }
+  .sp::after { content: ''; position: absolute; left: .12em; right: .18em; bottom: .3em; height: .3em; border: .09em solid var(--dim); border-top: 0; }  /* ␣ */
   .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
   .row button, .row label { font: inherit; font-size: .9rem; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line);
                             background: #1e2430; color: var(--text); cursor: pointer; }
   .row input { accent-color: var(--amber); margin: 0 6px 0 0; }
 
-  details { padding: 14px 18px; }
+  #diag { padding: 14px 18px; }
   summary { margin: 0; cursor: pointer; }
   #thumb { width: 112px; display: none; float: right; margin: 10px 0 8px 12px; border-radius: 10px; image-rendering: pixelated; }
   #scroll { overflow-x: auto; clear: both; border-radius: 8px; background: #0e1118; }
@@ -52,92 +56,130 @@
 </head>
 <body>
 <main>
-  <header><h1>Echobug <span>Replay</span></h1><p id="status">Starting camera…</p></header>
-  <div id="cam" class="card"><video id="v" autoplay muted playsinline></video><canvas id="live"></canvas><div id="badge"></div></div>
-  <button id="rec" aria-label="Record"></button>
+  <header><h1>Echobug <span>Replay</span></h1></header>
+  <div id="cam" class="card"><video id="v" autoplay muted playsinline></video><canvas id="live"></canvas><div id="badge"></div>
+    <button id="rec" aria-label="Record"></button></div>
   <section id="msg" class="card">
-    <h2>Message</h2>
     <div id="out"></div>
     <div class="row"><button id="copy">Copy</button><button id="clear">Clear</button><label><input type="checkbox" id="raw">Trits</label></div>
   </section>
-  <details class="card">
+  <div id="diag" class="card"><p id="status">Starting camera…</p><details>
     <summary>Diagnostics</summary>
     <canvas id="thumb" width="128" height="128"></canvas>
     <p id="spells">Record a replay to see what the camera saw: where the LEDs went, and their brightness over time.</p>
     <div id="scroll"><canvas id="trace" height="0"></canvas></div>
-  </details>
+  </details></div>
 </main>
 <script>
 const $ = id => document.getElementById(id), video = $('v'), say = s => $('status').textContent = s;
+const clock = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;  // seconds as m:ss
 const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ ';  // triplet values 0-26 (111 = A … 333 = space)
+const TX = ' ADBEJFTUCGOHNMSWVIRYLPXKQZ';  // what each is sent as, so the commonest are quickest (tx in echobug.c)
 
-// Recording: the preview (the middle W of the video's width) is taken as N×N brightnesses, and each
+// Recording: the preview (the middle W of the video's width) is taken as N×N brightnesses (each pixel's
+// brightest channel) and whitenesses (its dimmest: a lit red LED is near white, an unlit one red), and each
 // frame keeps its brightest 3×3 average (a lone pixel's is mostly noise) and where that was, and the
-// brightest in each of a G×G grid's cells (1 KiB, so an hour at 30 fps takes ~110 MB)
+// brightest and whitest in each of a G×G grid's cells (2 KiB, so an hour at 30 fps takes ~220 MB)
 const N = 64, P = N * N, G = 32, C = N / G, W = .5;
 const cx = Object.assign(document.createElement('canvas'), { width: N, height: N }).getContext('2d', { willReadFrequently: true });
 video.style.width = 100 / W + '%';
 let rec = null, blocks = [];
 $('rec').onclick = () => {
   document.body.classList.toggle('rec', !rec);
-  if (!rec) return rec = { t: [], g: [], at: [], top: [], mx: new Uint8Array(P) }, say('Recording: tap 21 on the Echobug, then Stop once it’s done');
+  if (!rec) return rec = { t: [], g: [], w: [], at: [], top: [], mx: new Uint8Array(P), miss: 0 }, say('Recording: tap 21 on the Echobug, then Stop once it’s done');
   const r = rec;
   rec = null;
   if (r.t.length > 1) analyse(r);
 };
 const box = (b, p) => b[p - N - 1] + b[p - N] + b[p - N + 1] + b[p - 1] + b[p] + b[p + 1] + b[p + N - 1] + b[p + N] + b[p + N + 1];
-function keep(r, t, b) {  // records frame b, taken at t
-  const cells = new Uint8Array(G * G);
+function keep(r, t, b, w) {  // records frame b (brightnesses) and w (whitenesses), taken at t
+  const cells = new Uint8Array(G * G), white = new Uint8Array(G * G);
   let at = N + 1, top = 0;
   for (let p = N + 1; p < P - N - 1; p++) {
     const s = box(b, p) / 9, c = ((p / N | 0) / C | 0) * G + (p % N / C | 0);
-    cells[c] = Math.max(cells[c], s);
+    cells[c] = Math.max(cells[c], s), white[c] = Math.max(white[c], box(w, p) / 9);
     if (s > top) top = s, at = p;
   }
   for (let p = 0; p < P; p++) r.mx[p] = Math.max(r.mx[p], b[p]);
-  r.t.push(t), r.g.push(cells), r.at.push(at), r.top.push(top);
+  r.t.push(t), r.g.push(cells), r.w.push(white), r.at.push(at), r.top.push(top);
 }
-function grab(t) {
-  const vw = video.videoWidth, side = W * vw;
-  cx.drawImage(video, (vw - side) / 2, (video.videoHeight - side) / 2, side, side, 0, 0, N, N);
-  const d = cx.getImageData(0, 0, N, N).data, b = new Uint8Array(P);
-  for (let p = 0; p < P; p++) b[p] = Math.max(d[4 * p], d[4 * p + 1], d[4 * p + 2]);
-  keep(rec, t, b);
-  // Live: the recording time, and the last few seconds' brightest
-  const s = (t - rec.t[0]) / 1000 | 0, g = $('live').getContext('2d'), w = g.canvas.width = 240, h = g.canvas.height = 48;
-  $('badge').textContent = `● REC ${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`;
-  g.strokeStyle = '#ffc94d', g.lineWidth = 2, g.beginPath();
-  rec.top.slice(-w / 2).forEach((x, i) => g.lineTo(2 * i, h - 2 - x * (h - 4) / 255));
-  g.stroke();
+function grab(t, bm) {  // bm: the frame's middle W, already shrunk to N×N
+  cx.drawImage(bm, 0, 0, N, N);
+  bm.close();
+  const d = cx.getImageData(0, 0, N, N).data, b = new Uint8Array(P), wh = new Uint8Array(P);
+  for (let p = 0; p < P; p++) b[p] = Math.max(d[4 * p], d[4 * p + 1], d[4 * p + 2]), wh[p] = Math.min(d[4 * p], d[4 * p + 1], d[4 * p + 2]);
+  keep(rec, t, b, wh);
+  // Live: the recording time, and the last few seconds' brightest, the latest on the right
+  const s = (t - rec.t[0]) / 1000 | 0, c = $('live'), g = c.getContext('2d'), k = devicePixelRatio;
+  const w = Math.round(c.clientWidth * k), h = Math.round(c.clientHeight * k), v = rec.top.slice(-Math.ceil(w / k / 2));
+  if (c.width != w || c.height != h) c.width = w, c.height = h; else g.clearRect(0, 0, w, h);  // resizing every frame is slow
+  const f = rec.t.slice(-31), fps = (f.length - 1) * 1000 / (f.at(-1) - f[0]) || 0;  // over the last 30 frames
+  $('badge').textContent = `● ${clock(s)} · ${fps.toFixed(0)} fps`;
+  g.lineJoin = g.lineCap = 'round', g.beginPath();  // round, so a sharp drop's outline doesn't spike
+  v.forEach((x, i) => g.lineTo(w - 2 * k * (v.length - 1 - i), h - 3 * k - x * (h - 6 * k) / 255));
+  g.strokeStyle = '#000', g.lineWidth = 4 * k, g.stroke();  // the outline
+  g.strokeStyle = '#ffc94d', g.lineWidth = 2 * k, g.stroke();
 }
 
 // Analysis: the LEDs are lit when brightness is above where its levels split in two (iterating the
-// midpoint of the two halves' means). The LEDs toggle for each trit, staying that way for U ms per
-// unit of it; a spell of 4+ units ends a block of triplets plus a checksum. A replay starts after
-// 3+ s dark, and has no spell of 6+ units until it's done.
-const U = 150;
+// midpoint of the two halves' means). The LEDs toggle for each trit, staying that way for its 1-3
+// units, n units lasting n × U ms dark, or S ms less lit; a spell of 4+ units ends a block of triplets plus
+// a checksum. A replay starts after 3+ s dark, and has no spell of 6+ units until it's done.
+const U = 150, S = 50, units = (d, lit) => (d + (lit ? S : 0)) / U;
+const len = (o, [lit, d]) => lit ? d - o : d + o;  // a spell's length, less glare o
 const avg = a => a.reduce((x, y) => x + y, 0) / a.length, med = a => a.sort((x, y) => x - y)[a.length >> 1];
 const split = v => {  // [dark level, lit level, threshold]
   let lo, hi, m = (v.reduce((a, x) => Math.min(a, x)) + v.reduce((a, x) => Math.max(a, x))) / 2;
   for (let i = 0; i < 10; i++) lo = avg(v.filter(x => x < m)), hi = avg(v.filter(x => x >= m)), m = (lo + hi) / 2;
   return [lo, hi, m];
 };
-function analyse({ t, g, at, top, mx }) {
-  // Where the LEDs are: each frame's brightest, in frames at least as bright as the average lit one.
-  // Each frame is then read from the grid cells within one of where they were (between such frames
-  // either side, by time), so they're followed as the phone moves, but reflections elsewhere (brightest
-  // while the LEDs are dark), even nearby, don't count.
-  const bright = split(top)[1], seen = top.map((x, i) => i).filter(i => top[i] >= bright);
-  let j = 0;
-  const v = g.map((cells, i) => {
-    while (j + 1 < seen.length && t[seen[j + 1]] <= t[i]) j++;
-    const a = seen[j], c = seen[Math.min(j + 1, seen.length - 1)], w = t[c] > t[a] ? Math.min(1, Math.max(0, (t[i] - t[a]) / (t[c] - t[a]))) : 0;
-    const x0 = ((1 - w) * (at[a] % N) + w * (at[c] % N)) / C | 0, y0 = ((1 - w) * (at[a] / N | 0) + w * (at[c] / N | 0)) / C | 0;
-    let best = 0;
-    for (let y = Math.max(0, y0 - 1); y <= Math.min(G - 1, y0 + 1); y++)
-      for (let x = Math.max(0, x0 - 1); x <= Math.min(G - 1, x0 + 1); x++) best = Math.max(best, cells[y * G + x]);
-    return best;
+// Where the LED is, two ways, as each copes with different light:
+// - Brightest: each frame's brightest, in frames at least as bright as the average lit one. Copes with the
+//   phone moving, but not with things (such as sunlit ones) brighter than the LED.
+// - Blinking: each frame's biggest change in whiteness, in frames changing as much as the LED toggling,
+//   and near (within two cells) where the others within a second were, so as to skip things moving past.
+//   Copes with bright things, as only the LED blinks.
+// Each is a list of [frame, pixel] (as in at), in time order.
+function places({ t, w, at, top }) {
+  const bright = split(top)[1], seen = top.map((x, i) => [i, at[i]]).filter(([i]) => top[i] >= bright);
+  const ch = w.slice(1).map((cells, k) => {  // [frame, change, cell]
+    let d = 0, c = 0;
+    for (let x = 0; x < G * G; x++) { const e = Math.abs(cells[x] - w[k][x]); if (e > d) d = e, c = x; }
+    return [k + 1, d, c];
   });
+  const cut = split(ch.map(x => x[1]))[2], big = ch.filter(x => x[1] >= cut), blink = [];
+  for (let j = 0, a = 0, z = 0; j < big.length; j++) {
+    const [i, , c] = big[j];
+    while (t[big[a][0]] < t[i] - 1000) a++;
+    while (z < big.length && t[big[z][0]] <= t[i] + 1000) z++;
+    const near = big.slice(a, z);
+    if (Math.abs(med(near.map(y => y[2] % G)) - c % G) <= 2 && Math.abs(med(near.map(y => y[2] / G | 0)) - (c / G | 0)) <= 2)
+      blink.push([i, (c / G | 0) * C * N + c % G * C]);
+  }
+  return [['brightest', seen], ['blinking', blink]];
+}
+
+// Each frame is read from the grid cells about where the LED was (between the places either side, by time),
+// so it's followed as the phone moves, but things elsewhere, even nearby, don't count. Read as the peak of
+// those within one, or as the total light of those within two: in the dark, a camera's long exposures and
+// high gain saturate the LED's peak even if it was lit for a sliver of one, but its glow is more in proportion.
+function read(t, grid, pl, total) {
+  let j = 0;
+  return grid.map((cells, i) => {
+    while (j + 1 < pl.length && t[pl[j + 1][0]] <= t[i]) j++;
+    const [a, pa] = pl[j], [c, pc] = pl[Math.min(j + 1, pl.length - 1)];
+    const f = t[c] > t[a] ? Math.min(1, Math.max(0, (t[i] - t[a]) / (t[c] - t[a]))) : 0;
+    const x0 = ((1 - f) * (pa % N) + f * (pc % N)) / C | 0, y0 = ((1 - f) * (pa / N | 0) + f * (pc / N | 0)) / C | 0;
+    const k = total ? 2 : 1;
+    let best = 0, sum = 0, n = 0;
+    for (let y = Math.max(0, y0 - k); y <= Math.min(G - 1, y0 + k); y++)
+      for (let x = Math.max(0, x0 - k); x <= Math.min(G - 1, x0 + k); x++) best = Math.max(best, cells[y * G + x]), sum += cells[y * G + x], n++;
+    return total ? sum / n : best;
+  });
+}
+
+// Decodes the readings v, returning how they split, the spells, glare, blocks found and how many were good
+function decode(t, v) {
   const [lo, hi, m] = split(v);
 
   // A spell's length is the time each frame spent in it: frames exposed across a toggle are part lit,
@@ -157,68 +199,125 @@ function analyse({ t, g, at, top, mx }) {
     spent[+lit] = p[+lit] + c[+lit], was = lit;
   }
   // Glare (saturated, part-lit frames reading as lit) lengthens lit spells at the dark ones' expense:
-  // take off whatever best fits U ms units
-  const len = (o, [lit, d]) => lit ? d - o : d + o;
-  const misfit = o => sp.reduce((e, s) => e + (len(o, s) < 4.5 * U && (len(o, s) / U - Math.round(len(o, s) / U)) ** 2), 0);
+  // take off whatever best fits whole units
+  const misfit = o => sp.reduce((e, s) => { const u = units(len(o, s), s[0]); return e + (u < 4.5 && (u - Math.round(u)) ** 2); }, 0);
   let o = 0;
   for (let x = -.3 * U; x < .7 * U; x += 2) if (misfit(x) < misfit(o)) o = x;
 
-  let b = -1, trits = [];
+  let b = -1, trits = [], good = 0, found = [];
   for (const s of sp) {
-    const d = len(o, s), u = Math.max(1, Math.round(d / U));
+    const d = len(o, s), u = Math.max(1, Math.round(units(d, s[0])));
     if (u < 4) { trits.push(u); continue; }
     if (b >= 0 && trits.length >= 6) {  // a block (shorter runs are other LED activity, such as mode flashes)
       const k = trits.length, val = [];
       for (let j = 0; j + 2 < k; j += 3) val.push((trits[j] - 1) * 9 + (trits[j + 1] - 1) * 3 + trits[j + 2] - 1);
       const sum = val.pop(), ok = k % 3 == 0 && val.reduce((a, x) => a + x, 0) % 27 == sum;
-      if (ok || !blocks[b]?.ok) blocks[b] = { ok, v: val };  // a rerun fills in bad blocks
+      good += ok, found[b] = { ok, v: val.map(x => A.indexOf(TX[x])) };
       b++;
     }
     trits = [];
     if (d > 6 * U) b = !s[0] && d > 3000 ? 0 : -1;
   }
+  return { v, m, sp, o, found, good };
+}
+
+// Tries each way of finding the LED, reading it as peak, then total, brightness and whiteness. Each block is
+// what most of the tries that got it right (passing its checksum) agree on, as a wrong one can pass by chance;
+// ties go to the earliest try (the first being as this page always did). Failing all, it's the best try's (the
+// one with the most good blocks), as worse ones can misread a gap as a block's end, splitting one in two.
+// A rerun fills in bad blocks.
+function analyse(r) {
+  const { t, g, w, mx, miss } = r, tries = [];
+  for (const total of [false, true]) for (const [how, pl] of places(r)) if (pl.length)
+    for (const [as, grid] of [['brightness', g], ['whiteness', w]])
+      tries.push({ how: `${how} spot's ${total ? 'total' : 'peak'} ${as}`, pl, ...decode(t, read(t, grid, pl, total)) });
+  const best = tries.reduce((a, x) => x.good > a.good ? x : a);
+  for (let b = 0; b < Math.max(best.found.length, ...tries.flatMap(x => x.found.map((y, b) => y?.ok ? b + 1 : 0))); b++) {
+    const ok = tries.map(x => x.found[b]).filter(x => x?.ok), votes = x => ok.filter(y => y.v.join() == x.v.join()).length;
+    const pick = ok.reduce((a, x) => votes(x) > votes(a) ? x : a, ok[0]) ?? best.found[b];
+    if (pick && (pick.ok ? !blocks[b]?.ok : !blocks[b])) blocks[b] = pick;
+  }
   render();
 
-  // Diagnostics: the preview's brightest over the recording, with where the LEDs were seen lit; the
-  // spells; and the LEDs' brightness over time, lit frames in amber
+  // Diagnostics, from the best try: the preview's brightest over the recording, with where the LED was found;
+  // the spells; and the readings over time, lit frames in amber
+  const { how, pl, v, m, sp, o, good } = best;
   const img = cx.createImageData(N, N), th = $('thumb').getContext('2d'), k = th.canvas.width / N;
   for (let p = 0; p < P; p++) img.data.set([mx[p] / 2, mx[p] / 2, mx[p] / 2, 255], 4 * p);
   cx.putImageData(img, 0, 0);
   th.imageSmoothingEnabled = false, th.drawImage(cx.canvas, 0, 0, N * k, N * k), th.fillStyle = '#ffc94d';
-  for (const i of seen) th.fillRect(at[i] % N * k, (at[i] / N | 0) * k, k, k);
+  for (const [, p] of pl) th.fillRect(p % N * k, (p / N | 0) * k, k, k);
   th.canvas.style.display = 'block';
-  $('spells').textContent = `${((t.length - 1) * 1000 / (t.at(-1) - t[0])).toFixed(0)} fps · ${((t.length * (G * G + 24) + P) / 1024).toFixed(0)} KiB · ${sp.length} flashes/gaps · ` +
-    `ms lit (+) and dark (−), less ${o} ms glare: ` + sp.map(s => (s[0] ? '+' : '−') + Math.round(len(o, s))).join(' ');
+  $('spells').textContent = `${blocks.reduce((n, x) => n + (x?.v.length ?? 0), 0)} characters · ${clock((t.at(-1) - t[0]) / 1000)} recorded · ${((t.length - 1) * 1000 / (t.at(-1) - t[0])).toFixed(0)} fps (camera: ${cam?.getSettings().frameRate?.toFixed(0) ?? '?'} fps, ${floor}, ${exposure}; ${miss} frames missed) · ${((t.length * (2 * G * G + 24) + P) / 1024).toFixed(0)} KiB · ` +
+    `best: the ${how}, ${good} good block${good == 1 ? '' : 's'} · ${sp.length} flashes/gaps · ms lit (+) and dark (−), less ${o} ms glare: ` + sp.map(s => (s[0] ? '+' : '−') + Math.round(len(o, s))).join(' ');
   const tr = $('trace').getContext('2d');
   tr.canvas.width = 2 * v.length, tr.canvas.height = 64;
   v.forEach((x, i) => { tr.fillStyle = x >= m ? '#ffc94d' : '#3d5a80'; tr.fillRect(2 * i, 64 - x * 64 / 255, 2, x * 64 / 255); });
 }
 
+// A space shows as ␣. A word of only A-J also stands for the digits 0-9: those show on the right of its line.
+const glyph = n => n < 26 ? A[n] : Object.assign(document.createElement('span'), { className: 'sp', textContent: ' ' });
+const digits = w => /^[A-J]+$/.test(w) && [...w].map(c => A.indexOf(c)).join('');
+const text = () => blocks.map(x => x ? x.v.map(n => A[n]).join('') : '?').join('');
 function render() {
-  $('out').replaceChildren(...blocks.map(x => Object.assign(document.createElement('span'), {
-    className: x?.ok ? '' : 'bad',
-    textContent: !x ? '?' : $('raw').checked ? x.v.map(n => [n / 9 | 0, n / 3 % 3 | 0, n % 3].map(d => d + 1).join('') + ' ').join('')
-      : x.v.map(n => A[n]).join('')
-  })));
+  const all = text();
+  let k = 0;  // where in all, as words and runs of spaces can span blocks
+  const num = () => {  // at a word's start, its digits if any
+    const d = (!k || all[k - 1] == ' ') && digits(all.slice(k).split(' ')[0]);
+    return d ? [Object.assign(document.createElement('span'), { className: 'num', textContent: d })] : [];
+  };
+  $('out').replaceChildren(...blocks.map(x => {
+    const s = Object.assign(document.createElement('span'), { className: x?.ok ? '' : 'bad' });
+    if (!x) s.textContent = '?', k++;
+    else if ($('raw').checked) s.textContent = x.v.map(n => [n / 9 | 0, n / 3 % 3 | 0, n % 3].map(d => d + 1).join('') + ' ').join('');
+    else s.append(...x.v.flatMap(n => [...num(), glyph(n), ...(++k && n == 26 && all[k] != ' ' ? ['\n'] : [])]));
+    return s;
+  }));
   const bad = blocks.filter(x => !x?.ok).length;
   say(!blocks.length ? 'No blocks found: see Diagnostics below, and try again' : `${blocks.length} block${blocks.length > 1 ? 's' : ''}` +
     (bad ? `, ${bad} bad (underlined): tap 21 again and record it to fill them in` : ', all checked'));
 }
 $('raw').onchange = render;
 $('clear').onclick = () => { blocks = []; render(); say('Cleared'); };
-$('copy').onclick = () => navigator.clipboard.writeText($('out').textContent).then(() => say('Copied'));
+// Copied, a word of only A-J is followed by its digits, as in BDAAC/13002
+$('copy').onclick = () => navigator.clipboard.writeText($('raw').checked ? $('out').textContent :
+  text().split(' ').map(w => digits(w) ? w + '/' + digits(w) : w).join(' ')).then(() => say('Copied'));
 
-const loop = () => video.requestVideoFrameCallback ? video.requestVideoFrameCallback(frame) : requestAnimationFrame(frame);
+let pending;  // the frame callback asked for, so a restarted camera doesn't end up with two
+const loop = () => pending = video.requestVideoFrameCallback ? video.requestVideoFrameCallback(frame) : requestAnimationFrame(frame);
+const unloop = () => video.cancelVideoFrameCallback ? video.cancelVideoFrameCallback(pending) : cancelAnimationFrame(pending);
 function frame(now, meta) {
-  if (rec) grab(meta?.captureTime || now);
+  if (rec) {
+    if (rec.pf) rec.miss += meta.presentedFrames - rec.pf - 1;  // frames the camera gave that this page couldn't keep up with
+    rec.pf = meta?.presentedFrames;
+    // The browser shrinks the frame (on the GPU, where it can, rather than holding up this page), kept in order
+    const r = rec, t = meta?.captureTime || now, vw = video.videoWidth, side = W * vw;
+    const bm = createImageBitmap(video, (vw - side) / 2, (video.videoHeight - side) / 2, side, side, { resizeWidth: N, resizeHeight: N });
+    r.p = Promise.all([r.p, bm]).then(([, bm]) => r == rec ? grab(t, bm) : bm.close()).catch(() => {});
+  }
   loop();
 }
-navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', frameRate: { ideal: 60 } } }).then(st => {
-  video.srcObject = st;
-  navigator.wakeLock?.request('screen').catch(() => {});
-  say('Aim at the LEDs, then tap Record');
-  loop();
-}, e => say('Camera unavailable: ' + e.message));
+// Phones slow their cameras for longer exposures (as in the dark), so the camera is asked not to drop below
+// 24 fps (failing that, anything), and where it can be, exposure is set short: 10 ms (in 100 µs units)
+let cam, exposure, floor;
+const ask = frameRate => navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', frameRate } });
+const wake = () => navigator.wakeLock?.request('screen').catch(() => {});
+function start() {
+  video.srcObject?.getTracks().forEach(x => x.stop());
+  exposure = 'auto exposure', floor = 'at least 24 fps';
+  ask({ min: 24, ideal: 60 }).catch(() => (floor = 'no minimum', ask({ ideal: 60 }))).then(st => {
+    video.srcObject = st;
+    cam = st.getVideoTracks()[0];
+    const e = cam.getCapabilities?.().exposureTime, x = e && Math.min(e.max, Math.max(e.min, 100));
+    if (e) cam.applyConstraints({ advanced: [{ exposureMode: 'manual', exposureTime: x }] }).then(() => exposure = `${x / 10} ms exposure`, () => {});
+    wake();
+    say('Aim at the LEDs, then tap Record');
+    unloop(), loop();
+  }, e => say('Camera unavailable: ' + e.message));
+}
+start();
+// Browsers can stop the camera and wake lock while the page is away, so they're asked for again on coming back
+document.addEventListener('visibilitychange', () => { if (!document.hidden) cam?.readyState == 'live' && !cam.muted ? wake() : start(); });
 </script>
 </body>
 </html>

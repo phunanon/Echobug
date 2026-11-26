@@ -13,39 +13,41 @@
   <rect x="0.3" y="0.3" width="69.4" height="41.4" rx="1.5" fill="#fff" stroke="#000" stroke-width="0.2"/>
 
   <g fill="none" stroke="#000" stroke-width="0.3">
-    <rect x="2" y="2.5" width="15" height="8" rx="1"/>
-    <rect x="25" y="2.5" width="16" height="8" rx="1"/>
-    <rect x="51" y="2.5" width="17" height="8" rx="1"/>
+    <rect x="2" y="3.5" width="15" height="7" rx="1"/>
+    <rect x="25" y="3.5" width="16" height="7" rx="1"/>
+    <rect x="51" y="3.5" width="17" height="7" rx="1"/>
     <rect x="2" y="21.5" width="20" height="11" rx="1"/>
     <rect x="25" y="21.5" width="20" height="11" rx="1"/>
     <rect x="48" y="21.5" width="20" height="11" rx="1"/>
   </g>
   <g stroke="#000" stroke-width="0.2" marker-end="url(#a)">
-    <path d="M17 5H25"/><path d="M25 8.5H17"/><path d="M41 5H51"/><path d="M51 8.5H41"/>
+    <path d="M17 5.5H25"/><path d="M9.5 3.5V1.9H59.5V3.5" fill="none"/><path d="M25 8.8H17"/><path d="M41 5.5H51"/><path d="M51 8.8H41"/>
     <path d="M58 10.5V21.5"/><path d="M12 18V21.5"/><path d="M35 18V21.5"/>
   </g>
   <path d="M12 18H58" stroke="#000" stroke-width="0.2"/>
 
   <g font-weight="bold" font-size="2">
-    <text x="9.50" y="5.8">SLEEP</text>
-    <text x="31.80" y="5.8">COMPOSE</text><use href="#s" x="38.41" y="5.1"/>
-    <text x="57.20" y="5.8">CMD</text><use href="#s" x="60.98" y="5.1"/><use href="#s" x="63.18" y="5.1"/>
+    <text x="9.50" y="6.4">SLEEP</text>
+    <text x="31.80" y="6.4">COMPOSE</text><use href="#s" x="38.41" y="5.7"/>
+    <text x="57.20" y="6.4">CMD</text><use href="#s" x="60.98" y="5.7"/><use href="#s" x="63.18" y="5.7"/>
     <text x="8.60" y="24.3">HAND</text><use href="#s" x="12.99" y="23.6"/><use href="#s" x="15.19" y="23.6"/><use href="#s" x="17.39" y="23.6"/>
     <text x="35.00" y="24.3">QUICK</text>
     <text x="53.50" y="24.3">WIPE</text><use href="#s" x="57.56" y="23.6"/><use href="#s" x="59.76" y="23.6"/><use href="#s" x="61.96" y="23.6"/><use href="#s" x="64.16" y="23.6"/>
   </g>
-  <text x="9.5" y="8.7">L → R sweep</text>
-  <text x="33" y="8.7">3 taps = 1 char</text>
-  <text x="59.5" y="8.7">tap a code</text>
+  <text x="9.5" y="9.1">L → R sweep</text>
+  <text x="33" y="9.1">3 taps = 1 char</text>
+  <text x="59.5" y="9.1">tap a code</text>
 
-  <text x="21" y="4.2">any key</text>
+  <text x="21" y="4.7">any key</text>
+  <rect x="31.6" y="1" width="7.2" height="1.8" fill="#fff"/><use href="#k3" x="32.6" y="1.9"/><text x="33.6" y="2.4" text-anchor="start">hold 1s</text>  <!-- SLEEP → CMD -->
   <text x="21" y="10.4">60s idle</text>
-  <use href="#k3" x="43" y="3.7"/><text x="44" y="4.2" text-anchor="start">hold 1s</text>
-  <use href="#k1" x="43" y="9.9"/><use href="#k1" x="44.2" y="9.9"/><text x="45.2" y="10.4" text-anchor="start">60s idle</text>
+  <use href="#k3" x="43" y="4.2"/><text x="44" y="4.7" text-anchor="start">hold 1s</text>
+  <use href="#k1" x="42.2" y="10.3"/><use href="#k1" x="43.4" y="10.3"/><text x="44.4" y="10.8" text-anchor="start">/ 60s idle</text>
 
   <g text-anchor="start">
-    <text x="2" y="13.4">Saved: R blips after the 3rd tap</text>
-    <use href="#s" x="2.90" y="15"/><text x="4.1" y="15.5">scrapped: 5s passed since the 1st tap</text>
+    <use href="#s" x="2.90" y="12.9"/><text x="4.1" y="13.4">saved: after the 3rd tap</text>
+    <use href="#k3" x="34.6" y="12.9"/><text x="35.7" y="13.4">hold done: dark = let go</text>
+    <text x="2" y="15.5">L then R: scrapped, 5s passed since the 1st tap</text>
   </g>
   <use href="#k1" x="13.6" y="19.8"/><use href="#k2" x="14.8" y="19.8"/>
   <use href="#k2" x="36.6" y="19.8"/><use href="#k1" x="37.8" y="19.8"/>
@@ -62,17 +64,17 @@
   <text x="35" y="31.2">key or end → CMD</text>
   <g text-anchor="start">
     <use href="#k3" x="49.6" y="26.2"/><text x="50.7" y="26.7">hold 3s = erase</text>
-    <text x="49" y="29.1">5s idle → COMPOSE</text>
-    <text x="49" y="31.5">strobe = erasing</text>
+    <use href="#k1" x="49.6" y="28.6"/><text x="50.3" y="29.1">/</text><use href="#k2" x="51.6" y="28.6"/><text x="52.6" y="29.1">/ 5s idle → COMPOSE</text>
+    <text x="49" y="31.5">strobe = erased</text>
   </g>
 
   <g text-anchor="start">
     <use href="#k1" x="2.6" y="34.8"/><text x="3.6" y="35.3">L (yellow)</text>
     <use href="#k2" x="11.6" y="34.8"/><text x="12.6" y="35.3">R (red)</text>
-    <use href="#k3" x="18.6" y="34.8"/><text x="19.6" y="35.3">both (keys and LEDs)</text>
+    <use href="#k3" x="18.6" y="34.8"/><text x="19.6" y="35.3">key 3 / both LEDs</text>
     <use href="#s" x="35.60" y="34.8"/><text x="36.8" y="35.3">both LEDs flash</text>
     <text x="2" y="37.5">Each mode waits for keys up 1s · HAND 60s idle → COMPOSE</text>
-    <text x="2" y="39.7">R/L alternating = error (2s: memory fault, 5s: full) → CMD</text>
+    <text x="2" y="39.7">R/L alternating 5s = memory full → CMD</text>
     <text x="45" y="39.7">empty: replay or wipe →</text><use href="#s" x="61.60" y="39.2"/><use href="#s" x="63.80" y="39.2"/>
   </g>
 </svg>

@@ -16,4 +16,5 @@ uint8_t sim_pinb(void);
 #define PB3 3
 #define PB4 4
 #define PCIE 5
+#define E2END 511
 #define _BV(b) (1 << (b))

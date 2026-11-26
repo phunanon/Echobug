@@ -1,5 +1,5 @@
 // Runs the firmware against the simulator (test/sim.c), which asserts throughout that a button pin is
-// never driven high. Each test runs in its own process, so the firmware starts fresh as on power-up.
+// never driven. Each test runs in its own process, so the firmware starts fresh as on power-up.
 #define _POSIX_C_SOURCE 200809L  // fork()
 #include <assert.h>
 #include <stdio.h>
@@ -14,9 +14,10 @@
 static const uint8_t data[] = { 0x1B, 0x3F, 0x26, 0x15 };  // 123 333 212 111
 
 static void idle(int ms) { sim_hold(0, ms); }
-static void type(const char *s) { for (; *s; s++) sim_hold((*s - '0') << 3, 100), idle(200); }
+static uint8_t key(char c) { return 4 >> (c - '1'); }  // button c's pin (1: PB2, 2: PB1, 3: PB0)
+static void type(const char *s) { for (; *s; s++) sim_hold(key(*s), 100), idle(200); }
 static void wake(void) { idle(3500); type("1"); idle(1500); }  // the press, then settle and flash
-static void to_command(void) { sim_hold(B, 1100); idle(1800); }
+static void to_command(void) { sim_hold(key('3'), 1100); idle(1800); }
 static void run(void) { if (!setjmp(sim_done)) echobug_main(); }
 
 static double dur(int i) { return (i + 1 < sim_nlog ? sim_log[i + 1].t : 1e18) - sim_log[i].t; }
@@ -33,24 +34,35 @@ static void test_startup(void) {
     assert(count(R, 1000) == 1 && count(L, 1000) == 1);
 }
 
-static void test_power_up_press(void) {  // a press in the first sweep still powers the FRAM up
+static void test_power_up_press(void) {  // a press in the first sweep skips sleeping
     idle(1500);  // settle, then into the left LED
-    sim_hold(L, 100);
-    idle(2500);
+    type("1");
+    idle(2300);
     type("111");
     run();
-    assert(!sim_sleeps && sim_mem[0] == 0x15);
+    assert(!sim_sleeps && notes[0] == 0x15);
+}
+
+static void test_wake_command(void) {  // waking by holding 3 goes straight to command mode; tapping it doesn't
+    idle(3500);
+    type("3");
+    idle(2000);  // compose mode
+    idle(65000);  // back asleep
+    sim_hold(key('3'), 1100);
+    idle(2000);
+    run();
+    assert(sim_sleeps == 2 && count(B, 150) == 3);  // compose mode's flash, then command mode's two
 }
 
 static void test_sleep_sweep(void) {  // the sweep replays on every return to sleep, and a press in it wakes
     wake();
     idle(61200);  // compose times out after 60 s, then settles, so this lands in the left LED
-    sim_hold(L, 100);
-    idle(2500);
+    type("1");
+    idle(2300);
     type("111");
     run();
-    assert(count(L, 1000) == 2 && count(R, 1000) == 1);  // the press skipped the right LED
-    assert(sim_sleeps == 1 && sim_mem[0] == 0x15);
+    assert(count(L, 1000) == 1 && count(R, 1000) == 1);  // the press cut the left LED short and skipped the right
+    assert(sim_sleeps == 1 && notes[0] == 0x15);
 }
 
 static void test_compose(void) {
@@ -58,7 +70,7 @@ static void test_compose(void) {
     type("123333212");
     idle(70000);
     run();
-    assert(!memcmp(sim_mem, data, 3) && !sim_mem[3]);
+    assert(!memcmp(notes, data, 3) && notes[3] == EMPTY);
     assert(sim_sleeps == 2);  // back to sleep after 60 s
 }
 
@@ -68,45 +80,37 @@ static void test_discard(void) {
     idle(6000);
     type("333");
     run();
-    assert(sim_mem[0] == 0x3F && !sim_mem[1]);
+    assert(notes[0] == 0x3F && notes[1] == EMPTY);
 }
 
 static void test_bounce(void) {  // each tap drops out twice for under a tick, as a scratchy switch can
     wake();
     for (const char *s = "123"; *s; s++)
-        for (int i = 0; i < 3; i++) sim_hold((*s - '0') << 3, 40), idle(i < 2 ? 9 : 200);
+        for (int i = 0; i < 3; i++) sim_hold(key(*s), 40), idle(i < 2 ? 9 : 200);
     run();
-    assert(sim_mem[0] == 0x1B && !sim_mem[1]);
+    assert(notes[0] == 0x1B && notes[1] == EMPTY);
 }
 
 static void test_append(void) {
-    memcpy(sim_mem, data, 4);
+    memcpy(notes, data, 4);
     wake();
     type("222");
     run();
-    assert(!memcmp(sim_mem, data, 4) && sim_mem[4] == 0x2A && !sim_mem[5]);
+    assert(!memcmp(notes, data, 4) && notes[4] == 0x2A && notes[5] == EMPTY);
 }
 
 static void test_full(void) {
-    memset(sim_mem, 0x15, 0x8000);
+    memset(notes, 0x15, sizeof notes);
     wake();
     type("111");
     idle(8000);
     run();
     assert(count(R, 250) == 10 && count(L, 250) == 10);  // alternating for 5 s
-    for (int i = 0; i < 0x8000; i++) assert(sim_mem[i] == 0x15);
-}
-
-static void test_dead_fram(void) {
-    sim_dead = true;
-    wake();
-    idle(5000);
-    run();
-    assert(count(R, 250) == 4 && count(L, 250) == 4);  // alternating for 2 s
+    for (size_t i = 0; i < sizeof notes; i++) assert(notes[i] == 0x15);
 }
 
 static void test_hand(void) {
-    memcpy(sim_mem, data, 4);
+    memcpy(notes, data, 4);
     wake();
     to_command();
     type("12");
@@ -120,7 +124,8 @@ static void test_hand(void) {
     type("3");
     idle(3000);
     run();
-    assert(count(L, 400) == 2 && count(R, 400) == 3 && count(B, 400) == 4);
+    assert(count(L, 400) == 2 && count(R, 400) == 2 && count(B, 400) == 4);
+    assert(count(R, 520) == 1);  // a 2 merged with the tap seeking to it
     assert(count(B, 150) == 11);  // compose 1, command 2, hand 3, beginning 3, command 2
 }
 
@@ -137,7 +142,7 @@ static void test_empty(void) {  // stays in command mode, flashing twice, rather
     idle(1500);
     type("111");
     run();
-    assert(count(B, 150) == 10 && sim_mem[0] == 0x15);  // compose 1 + command 2 × 4 + compose 1
+    assert(count(B, 150) == 10 && notes[0] == 0x15);  // compose 1 + command 2 × 4 + compose 1
 }
 
 // Decodes a quick replay from the LED log, as the camera would, checking every block's checksum.
@@ -146,10 +151,11 @@ static int decode(uint8_t *out) {
     while (sim_log[i].s || dur(i) < 4.9e6) i++;  // the 5 s dark lead-in
     uint8_t t[30];
     for (i++; i < sim_nlog; i++) {
-        long u = (dur(i) + 75e3) / 150e3;  // in 150 ms units
-        assert(sim_log[i].s == B || !sim_log[i].s);
+        double less = sim_log[i].s ? 50e3 : 0;  // n units last 150n ms dark, 50 ms less lit
+        long u = (dur(i) + less + 75e3) / 150e3;
+        assert(sim_log[i].s == R || !sim_log[i].s);
         if (u < 4) {
-            assert(dur(i) - u * 150e3 < 5e3 && u * 150e3 - dur(i) < 5e3);
+            assert(dur(i) - (u * 150e3 - less) < 5e3 && u * 150e3 - less - dur(i) < 5e3);
             t[k++] = u;
             continue;
         }
@@ -169,7 +175,7 @@ static int decode(uint8_t *out) {
 static void test_quick(void) {
     uint8_t want[20], got[40];
     for (int i = 0; i < 20; i++) want[i] = (i % 3 + 1) << 4 | (i / 3 % 3 + 1) << 2 | (i * 7 % 3 + 1);
-    memcpy(sim_mem, want, 20);
+    memcpy(notes, want, 20);
     wake();
     to_command();
     type("21");
@@ -178,59 +184,86 @@ static void test_quick(void) {
     idle(1500);
     type("121");  // in compose mode, would store 111
     run();
-    assert(decode(got) == 20 && !memcmp(got, want, 20) && sim_mem[20] == 0x19);
+    for (int i = 0; i < 20; i++) want[i] = tx[val(want[i])];  // as sent
+    assert(decode(got) == 20 && !memcmp(got, want, 20) && notes[20] == 0x19);
 }
 
 static void test_quick_abort(void) {
-    memcpy(sim_mem, data, 4);
+    memcpy(notes, data, 4);
     wake();
     to_command();
     type("21");
-    idle(6000);
-    type("2");  // returns to command mode
+    idle(2000);
+    type("2");  // in the 5 s dark: returns to command mode at once
     idle(1800);
     type("11");
     idle(1500);
     type("121");  // in compose mode, would store 111
     run();
-    assert(!memcmp(sim_mem, data, 4) && sim_mem[4] == 0x19);
+    assert(!memcmp(notes, data, 4) && notes[4] == 0x19);
 }
 
 static void test_wipe(void) {
-    memcpy(sim_mem, data, 4);
+    memcpy(notes, data, 4);
     wake();
     to_command();
     type("3");
     idle(2500);  // settle, then flash
-    sim_hold(B, 3100);
-    idle(25000);
+    sim_hold(key('3'), 3100);
+    idle(5000);
     run();
-    for (int i = 0; i < 0x8000; i++) assert(!sim_mem[i]);
-    int strobes = 0;
-    for (int i = 0; i < sim_nlog; i++) strobes += sim_log[i].s == B && dur(i) < 200e3;
-    assert(strobes > 100);
+    for (size_t i = 0; i < sizeof notes; i++) assert(notes[i] == EMPTY);
+    assert(count(B, 30) == 14);  // the strobe, unhidden by the still-held button
 }
 
 static void test_wipe_timeout(void) {
-    memcpy(sim_mem, data, 4);
+    memcpy(notes, data, 4);
     wake();
     to_command();
     type("3");
     idle(9000);  // returns to compose
     type("111");
     run();
-    assert(!memcmp(sim_mem, data, 4) && sim_mem[4] == 0x15);
+    assert(!memcmp(notes, data, 4) && notes[4] == 0x15);
+}
+
+static void test_wipe_cancel(void) {
+    memcpy(notes, data, 4);
+    wake();
+    to_command();
+    type("3");
+    idle(2500);  // settle, then flash
+    type("1");   // returns to compose
+    idle(1500);
+    type("111");
+    run();
+    assert(!memcmp(notes, data, 4) && notes[4] == 0x15);
+}
+
+static void test_feedback(void) {
+    wake();
+    type("11");  // each trit stays lit until the next, which blinks dark first if the same
+    idle(6000);  // discarded: left, then right
+    to_command();
+    type("2");   // stays lit until the second tap
+    idle(500);
+    type("1");
+    idle(2000);
+    run();
+    assert(count(0, 70) == 1);  // the blink of dark before the second 1
+    assert(count(L, 300) == 1 && count(R, 800) == 1 && count(R, 150) == 1);  // the first 1; 2 in command; scrapped
+    assert(count(B, 1000) == 1);  // the held 3 goes dark once it registers, while still held
 }
 
 static void test_drive_high_caught(void) {  // the simulator catches a button pin driven high, even briefly
-    DDRB |= R;
-    PORTB |= R;
-    DDRB &= ~R;
+    PORTB |= _BV(PB0);
+    DDRB |= _BV(PB0);
+    DDRB &= ~_BV(PB0);
 }
 
 static bool check(const char *name, void (*f)(void), bool aborts) {
     int status;
-    if (!fork()) { if (aborts) close(2); f(); _exit(0); }
+    if (!fork()) { if (aborts) close(2); memset(notes, EMPTY, sizeof notes); f(); _exit(0); }
     wait(&status);
     bool ok = aborts ? WIFSIGNALED(status) : WIFEXITED(status) && !WEXITSTATUS(status);
     printf("%s %s\n", ok ? "ok  " : "FAIL", name);
@@ -243,18 +276,20 @@ int main(void) {
     T(test_startup);
     T(test_power_up_press);
     T(test_sleep_sweep);
+    T(test_wake_command);
     T(test_compose);
     T(test_discard);
     T(test_bounce);
     T(test_append);
     T(test_full);
-    T(test_dead_fram);
     T(test_hand);
     T(test_empty);
     T(test_quick);
     T(test_quick_abort);
     T(test_wipe);
     T(test_wipe_timeout);
+    T(test_wipe_cancel);
+    T(test_feedback);
     T(test_drive_high_caught);
     puts(ok ? "All Echobug tests passed" : "Some Echobug tests FAILED");
     return !ok;

@@ -20,7 +20,7 @@ podman run --rm -v "$PWD":/src echobug make test all
 ## 2. Test and build
 
 ```sh
-make test   # runs the FRAM driver and the firmware against a simulated circuit on the host
+make test   # runs the firmware against a simulated circuit on the host
 make        # builds echobug.hex, the firmware
 ```
 
@@ -28,7 +28,7 @@ make        # builds echobug.hex, the firmware
 
 ## 3. Connect a programmer
 
-Program the ATtiny85 **out of its socket**, on a breadboard. Its programming pins are the same pins as the FRAM's lines and power (PB0-PB2), so programming it in the circuit would be unreliable.
+Program the ATtiny85 **out of its socket**, on a breadboard, as the circuit has no programming header.
 
 | Programmer signal | ATtiny85 leg |
 |---|---|
@@ -62,18 +62,17 @@ Once per chip, set the fuses. Do this for reused chips too.
 make fuses
 ```
 
-This runs the chip at 8 MHz until the program divides it to 1 MHz, so programmers with a fixed, fast clock (such as a USBasp with old firmware) still work. It also turns on a brown-out reset at 2.7 V. That's the FRAM's minimum voltage, so the chip resets instead of writing to the FRAM when the battery runs low. Don't change other fuse values: some of them (RSTDISBL, SPIEN) lock out this programming method.
+This runs the chip at 8 MHz until the program divides it to 1 MHz, so programmers with a fixed, fast clock (such as a USBasp with old firmware) still work. It also turns on a brown-out reset at 1.8 V, so the chip resets instead of corrupting an EEPROM write when the battery runs flat. That's below the ATtiny85-20's rated 2.7 V, but it runs reliably there at 1 MHz, and a CR2032's voltage dips during an EEPROM write enough to trip a 2.7 V reset. Don't change other fuse values: some of them (RSTDISBL, SPIEN) lock out this programming method.
 
-Then flash the self-test first (below), then the firmware:
+Then flash the firmware. Stored notes survive this, as the fuses keep the EEPROM (EESAVE) when flashing.
 
 ```sh
-make TARGET=selftest flash
 make flash
 ```
 
 ### From Windows (USBasp)
 
-Build both `.hex` files as above (`make TARGET=selftest all` builds `selftest.hex`), in WSL or the container. Then, once:
+Build `echobug.hex` as above, in WSL or the container. Then, once:
 1. With the USBasp plugged in, run [Zadig](https://zadig.akeo.ie): Options → List All Devices, select **USBasp**, choose **libusb-win32** (or **libusbK** if avrdude can't find the USBasp) and click Install.
 2. Download the Windows zip from the [avrdude releases](https://github.com/avrdudes/avrdude/releases) and put its folder on your PATH.
 
@@ -81,17 +80,8 @@ Then, in PowerShell, run the same commands `make fuses` and `make flash` would:
 
 ```powershell
 cd \\wsl.localhost\<distro>\path\to\Echobug
-avrdude -c usbasp -B 10 -p t85 -U lfuse:w:0xE2:m -U hfuse:w:0xDD:m -U efuse:w:0xFF:m  # fuses, once per chip
-avrdude -c usbasp -B 10 -p t85 -U flash:w:selftest.hex:i
+avrdude -c usbasp -B 10 -p t85 -U lfuse:w:0xE2:m -U hfuse:w:0xD6:m -U efuse:w:0xFF:m  # fuses, once per chip
 avrdude -c usbasp -B 10 -p t85 -U flash:w:echobug.hex:i
 ```
 
 A "cannot set sck period" warning means the USBasp's firmware is old; it's harmless once the fuses are set. Before that, a chip at 1 MHz (e.g. with the factory fuses) may not flash: write the fuses first.
-
-## 5. Self-test
-
-Put the chip back in its socket and insert the battery. `selftest.hex` inverts the FRAM's last byte, reads it back, and restores it. Then:
-- **left (yellow) LED blinks**: the FRAM works
-- **right (red) LED stays lit**: it failed, so check the FRAM wiring
-
-Remove the battery afterwards, because the LED keeps drawing current.
