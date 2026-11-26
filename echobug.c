@@ -14,6 +14,7 @@
 enum { DOZE, COMPOSE, COMMAND, HAND, QUICK, WIPE };
 
 static uint8_t leds, blink, state;  // LEDs to light; ticks until they go out; quick replay's lit LEDs
+static uint8_t play, phase;         // hand replay's looping triplet (0: none); ticks into its cycle
 static uint16_t left, end;   // ticks until input() times out; bytes stored (each a nonzero triplet)
 
 EMPTY_INTERRUPT(PCINT0_vect);  // a button press only needs to wake the chip
@@ -32,6 +33,11 @@ static uint8_t poll(void) {
 
 static uint8_t tick(void) {  // one 10 ms tick
     if (blink && !--blink) leds = 0;
+    if (play) {  // each trit lit 400 ms then dark 100 ms, then 1 s dark
+        uint8_t s = phase / 50;
+        leds = s < 3 && phase % 50 < 40 ? (play >> (4 - 2 * s) & 3) << 3 : 0;
+        phase = (phase + 1) % 250;
+    }
     uint8_t b = poll();
     _delay_ms(10);
     return b;
@@ -93,7 +99,7 @@ static uint8_t compose(void) {
     flash(B, 1);
     for (uint8_t c = 0;;) {  // c: trits so far, two bits each
         if (!c) left = 6000;
-        uint8_t t = input(200);
+        uint8_t t = input(100);
         if (t == 4) return COMMAND;
         if (!t && !c) return DOZE;
         if (!t) { c = 0; blip(B); continue; }  // 5 s since the first trit: discard
@@ -125,22 +131,17 @@ static uint8_t command(void) {
 
 static uint8_t hand(void) {
     flash(B, 3);
-    bool skip = false;
-    for (uint16_t i = 0; i < end; i++) {
-        uint8_t v = at(i);
-        if (!v) return fail(4);
-        if (skip) { skip = v != 0x3F; continue; }  // skipping to after the next 333
-        for (int8_t s = 4; s >= 0; s -= 2) {
-            leds = (v >> s & 3) << 3;
-            left = 6000;
-            uint8_t t = input(NEVER);
-            show(0, 10);  // blank between states
-            if (t == 3) return COMMAND;
-            if (!t) return COMPOSE;
-            if (t == 2) { skip = v != 0x3F; break; }
-        }
+    for (uint16_t i = 0;;) {
+        if (!(play = at(i))) return fail(4);
+        phase = 0;
+        left = 6000;
+        uint8_t t = input(NEVER);
+        play = leds = 0;
+        if (!t) return COMPOSE;
+        if (t == 3) return COMMAND;
+        if (t == 1 ? !i : i + 1 == end) flash(B, 3);  // already at the beginning or end
+        else i += t == 1 ? -1 : 1;
     }
-    return COMMAND;
 }
 
 // Quick replay: both LEDs act as one light (so a camera needn't tell them apart), toggling for each

@@ -16,7 +16,7 @@ static const uint8_t data[] = { 0x1B, 0x3F, 0x26, 0x15 };  // 123 333 212 111
 static void idle(int ms) { sim_hold(0, ms); }
 static void type(const char *s) { for (; *s; s++) sim_hold((*s - '0') << 3, 100), idle(200); }
 static void wake(void) { idle(3500); type("1"); idle(1500); }  // the press, then settle and flash
-static void to_command(void) { sim_hold(B, 2100); idle(1800); }
+static void to_command(void) { sim_hold(B, 1100); idle(1800); }
 static void run(void) { if (!setjmp(sim_done)) echobug_main(); }
 
 static double dur(int i) { return (i + 1 < sim_nlog ? sim_log[i + 1].t : 1e18) - sim_log[i].t; }
@@ -110,13 +110,18 @@ static void test_hand(void) {
     wake();
     to_command();
     type("12");
-    idle(1500);  // settle, then flash
-    for (const char *t = "1213"; *t; t++) idle(500), sim_hold((*t - '0') << 3, 100), idle(200);
+    idle(3700);  // settle, flash, then 123 plays once; each tap below lands in a cycle's 1 s pause
+    type("1");   // already at the beginning: flashes thrice
+    idle(750);
+    type("2");   // 333
+    idle(1800);
+    type("2");   // 212
+    idle(1800);
+    type("3");
     idle(3000);
     run();
-    uint8_t shown[8], n = 0;  // LED states held while waiting for a tap
-    for (int i = 4; i < sim_nlog; i++) if (sim_log[i].s && dur(i) > 300e3) shown[n++] = sim_log[i].s;  // after the sweep
-    assert(n == 4 && shown[0] == L && shown[1] == R && shown[2] == R && shown[3] == L);  // 1, 2, skip to 2, 1
+    assert(count(L, 400) == 2 && count(R, 400) == 3 && count(B, 400) == 4);
+    assert(count(B, 150) == 11);  // compose 1, command 2, hand 3, beginning 3, command 2
 }
 
 static void test_empty(void) {  // stays in command mode, flashing twice, rather than replaying or wiping

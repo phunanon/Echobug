@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="70mm" height="42mm" viewBox="0 0 70 42" font-family="Arial, Helvetica, sans-serif" font-size="1.4" text-anchor="middle">
   <!-- Pocket cheat sheet for the Echobug firmware (see README.md), for the three-button layout (see
-       schematic-3btn.svg): buttons are drawn as on the board, 1 at the bottom to 3 at the top, tilted 15°,
+       schematic.svg): buttons are drawn as on the board, 1 at the bottom to 3 at the top, tilted 15°,
        the one to press solid; a sun is a flash of both LEDs. Prints at 70 × 42 mm. -->
   <style>.o { fill: #fff; stroke: #000; stroke-width: 0.1; } .c { stroke: #888; stroke-width: 0.08; }</style>
   <defs>
@@ -40,7 +40,7 @@
 
   <text x="21" y="4.2">any key</text>
   <text x="21" y="10.4">60s idle</text>
-  <use href="#k3" x="43" y="3.7"/><text x="44" y="4.2" text-anchor="start">hold 2s</text>
+  <use href="#k3" x="43" y="3.7"/><text x="44" y="4.2" text-anchor="start">hold 1s</text>
   <use href="#k1" x="43" y="9.9"/><use href="#k1" x="44.2" y="9.9"/><text x="45.2" y="10.4" text-anchor="start">60s idle</text>
 
   <g text-anchor="start">
@@ -52,9 +52,10 @@
   <use href="#k3" x="59.6" y="19.8"/>
 
   <g text-anchor="start">
-    <use href="#k1" x="3.6" y="26.2"/><text x="4.7" y="26.7">next trit</text>
-    <use href="#k2" x="3.6" y="28.6"/><text x="4.7" y="29.1">skip past space</text>
-    <use href="#k3" x="3.6" y="31"/><text x="4.7" y="31.5">or end → CMD</text>
+    <use href="#k1" x="3.6" y="26.2"/><text x="4.7" y="26.7">back</text>
+    <use href="#k2" x="10.6" y="26.2"/><text x="11.7" y="26.7">forward</text>
+    <text x="3" y="29.1">char loops · end</text><use href="#s" x="15.60" y="28.6"/><use href="#s" x="17.80" y="28.6"/><use href="#s" x="20.00" y="28.6"/>
+    <use href="#k3" x="3.6" y="31"/><text x="4.7" y="31.5">→ CMD</text>
   </g>
   <text x="35" y="27">5s dark, then</text>
   <text x="35" y="29.1">camera flashes</text>
