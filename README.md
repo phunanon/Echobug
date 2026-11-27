@@ -21,6 +21,7 @@ Mode of operation:
   - Press any button to enter compose mode, or hold `3` for one second to enter command mode
 - Compose mode:
   - LEDs flash once
+  - If memory isn't empty and the last triplet in memory wasn't `333`: appends `333` to memory
   - Tap three trits at a time
     - Each trit's LED stays lit until the next tap, which blinks the LEDs dark first if it's the same trit
     - If five seconds have elapsed since the first trit then: the incomplete triplet is discarded, and the left then right LED flash

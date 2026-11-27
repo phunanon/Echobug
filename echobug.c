@@ -98,6 +98,7 @@ static uint8_t doze(void) {
 
 static uint8_t compose(void) {
     flash(B, 1);
+    if (end && end < sizeof notes && at(end - 1) != 0x3F) eeprom_write_byte(&notes[end++], 0x3F);  // 333 separates sessions
     for (uint8_t c = 0;;) {  // c: trits so far, two bits each
         if (!c) left = 6000;
         uint8_t t = input(100);

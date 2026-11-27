@@ -96,7 +96,7 @@ static void test_append(void) {
     wake();
     type("222");
     run();
-    assert(!memcmp(notes, data, 4) && notes[4] == 0x2A && notes[5] == EMPTY);
+    assert(!memcmp(notes, data, 4) && notes[4] == 0x3F && notes[5] == 0x2A && notes[6] == EMPTY);  // after a 333
 }
 
 static void test_full(void) {
@@ -159,6 +159,7 @@ static int decode(uint8_t *out) {
             t[k++] = u;
             continue;
         }
+        if (!k) return n;  // dark after a last block ending lit
         assert(k % 3 == 0 && k >= 6);
         int sum = 0;
         for (int j = 0; j < k; j += 3) {
@@ -173,9 +174,10 @@ static int decode(uint8_t *out) {
 }
 
 static void test_quick(void) {
-    uint8_t want[20], got[40];
+    uint8_t want[21], got[40];
     for (int i = 0; i < 20; i++) want[i] = (i % 3 + 1) << 4 | (i / 3 % 3 + 1) << 2 | (i * 7 % 3 + 1);
     memcpy(notes, want, 20);
+    want[20] = 0x3F;  // appended on waking into compose mode, but not again on returning to it
     wake();
     to_command();
     type("21");
@@ -184,8 +186,8 @@ static void test_quick(void) {
     idle(1500);
     type("121");  // in compose mode, would store 111
     run();
-    for (int i = 0; i < 20; i++) want[i] = tx[val(want[i])];  // as sent
-    assert(decode(got) == 20 && !memcmp(got, want, 20) && notes[20] == 0x19);
+    for (int i = 0; i < 21; i++) want[i] = tx[val(want[i])];  // as sent
+    assert(decode(got) == 21 && !memcmp(got, want, 21) && notes[21] == 0x19);
 }
 
 static void test_quick_abort(void) {
@@ -200,7 +202,7 @@ static void test_quick_abort(void) {
     idle(1500);
     type("121");  // in compose mode, would store 111
     run();
-    assert(!memcmp(notes, data, 4) && notes[4] == 0x19);
+    assert(!memcmp(notes, data, 4) && notes[4] == 0x3F && notes[5] == 0x19);
 }
 
 static void test_wipe(void) {
@@ -224,7 +226,7 @@ static void test_wipe_timeout(void) {
     idle(9000);  // returns to compose
     type("111");
     run();
-    assert(!memcmp(notes, data, 4) && notes[4] == 0x15);
+    assert(!memcmp(notes, data, 4) && notes[4] == 0x3F && notes[5] == 0x15);
 }
 
 static void test_wipe_cancel(void) {
@@ -237,7 +239,7 @@ static void test_wipe_cancel(void) {
     idle(1500);
     type("111");
     run();
-    assert(!memcmp(notes, data, 4) && notes[4] == 0x15);
+    assert(!memcmp(notes, data, 4) && notes[4] == 0x3F && notes[5] == 0x15);
 }
 
 static void test_feedback(void) {
