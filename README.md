@@ -42,8 +42,8 @@ Mode of operation:
   - LEDs flash thrice
   - Replays the stored information from the beginning
   - LEDs then play the current triplet at 0.4s bright / 0.1s dark per trit, with a pause of 1s between cycles
-    - Tap `1` to seek backwards - flashes thrice if already at the beginning
-    - Tap `2` to seek forwards - flashes thrice if at the end
+    - Tap `1` to seek backwards, or hold `1` for 1s to go to start - flashes L fast for 1s when at the start, before playing the triplet
+    - Tap `2` to seek forwards, or hold `2` for 1s to go to end - flashes R fast for 1s when at the end, before playing the triplet
     - Tap `3` to return to command mode
   - Returns to compose mode after sixty seconds of inactivity
 - Quick replay mode:
@@ -60,6 +60,6 @@ Mode of operation:
     - No button has been pressed for five seconds
     - The wipe completed successfully
 - Memory is full upon write then: the LEDs alternate flashing for five seconds, then the device switches to command mode
-- Pressing a button lights its LED (`3`: both) while held, except that once a hold of `3` registers, the LEDs go dark until it's released
+- Pressing a button lights its LED (`3`: both) while held, except that once a hold registers, the LEDs go dark until it's released
 - Upon switching to a different mode:
   - Before anything, waits until no button has been depressed in the last second

@@ -63,15 +63,15 @@ static void stick(uint8_t m) { leds = m; blink = 0; }  // lights m until changed
 static uint8_t fail(uint8_t n) { while (n--) show(R, 25), show(L, 25); return COMMAND; }
 static void settle(void) { for (uint8_t n = 0; n < 100;) n = tick() ? 0 : n + 1; }  // 1 s unpressed
 
-// Returns a tap's trit (1-3) on release, 4 once button 3 is held for `hold` ticks (then going dark until
-// it's released), or 0 once `left` runs out with nothing pressed.
-static uint8_t input(uint16_t hold) {
+// Returns a tap's trit (1-3) on release, 4 | trit once a button in `keys` (bit per trit) is held for `hold`
+// ticks (then going dark until it's released), or 0 once `left` runs out with nothing pressed.
+static uint8_t input(uint16_t hold, uint8_t keys) {
     uint8_t gap = 0, t = 0;  // gap: consecutive unpressed ticks, so a single bouncy one isn't a release
     for (uint16_t h = 0;;) {
         uint8_t b = tick();
         if (left) left--;
-        h = b == B ? h + 1 : 0;
-        if (h == hold) { mute = true; leds = 0; t = 4; break; }
+        h = keys >> (b >> 3) & 1 ? h + 1 : 0;
+        if (h == hold) { mute = true; leds = 0; t = 4 | b >> 3; break; }
         if (b) tap |= b, gap = 0;
         else if (tap) { if (++gap == 2) { t = tap >> 3; break; } }
         else if (!left) break;
@@ -93,7 +93,7 @@ static uint8_t doze(void) {
         sleep_disable();
     }
     left = 0;  // the waking press: holding 3 for 1 s goes to command mode, otherwise compose
-    return input(100) == 4 ? COMMAND : COMPOSE;
+    return input(100, 1 << 3) == 7 ? COMMAND : COMPOSE;
 }
 
 static uint8_t compose(void) {
@@ -101,8 +101,8 @@ static uint8_t compose(void) {
     if (end && end < sizeof notes && at(end - 1) != 0x3F) eeprom_write_byte(&notes[end++], 0x3F);  // 333 separates sessions
     for (uint8_t c = 0;;) {  // c: trits so far, two bits each
         if (!c) left = 6000;
-        uint8_t t = input(100);
-        if (t == 4) return COMMAND;
+        uint8_t t = input(100, 1 << 3);
+        if (t == 7) return COMMAND;
         if (!t && !c) return DOZE;
         if (!t) { c = 0; show(L, 15); show(R, 15); continue; }  // 5 s since the first trit: discard
         if (!c) left = 500;
@@ -118,12 +118,12 @@ static uint8_t compose(void) {
 static uint8_t command(void) {
     flash(B, 2);
     left = 6000;
-    uint8_t a = input(NEVER);
+    uint8_t a = input(NEVER, 0);
     if (!a) return COMPOSE;
     if (a == 3) return end ? WIPE : COMMAND;  // nothing to wipe
     left = 6000;
     stick(a << 3);  // the first tap stays lit until the second
-    uint8_t b = input(NEVER);
+    uint8_t b = input(NEVER, 0);
     leds = 0;
     switch (a * 10 + b) {
     case 11: return COMPOSE;
@@ -138,13 +138,15 @@ static uint8_t hand(void) {
     for (uint16_t i = 0;;) {
         play = at(i);
         phase = 0;
+        while (mute) tick();  // a held 1 or 2 is still down
         left = 6000;
-        uint8_t t = input(NEVER);
+        uint8_t t = input(100, 1 << 1 | 1 << 2);
         play = leds = 0;
         if (!t) return COMPOSE;
         if (t == 3) return COMMAND;
-        if (t == 1 ? !i : i + 1 == end) flash(B, 3);  // already at the beginning or end
-        else i += t == 1 ? -1 : 1;
+        uint16_t to = t & 1 ? 0 : end - 1;  // 1 seeks backwards, 2 forwards; held, all the way
+        if (i != to) i = t & 4 ? to : t & 1 ? i - 1 : i + 1;
+        if (i == to) for (uint8_t n = 0; n < 21; n++) show(n & 1 ? (t & 3) << 3 : 0, 5);  // 1 s fast
     }
 }
 
@@ -187,8 +189,8 @@ static uint8_t quick(void) {
 static uint8_t wipe(void) {
     flash(B, 4);
     uint8_t t;
-    do left = 500; while ((t = input(300)) == 3);  // a tap of 3 waits again
-    if (t != 4) return COMPOSE;
+    do left = 500; while ((t = input(300, 1 << 3)) == 3);  // a tap of 3 waits again
+    if (t != 7) return COMPOSE;
     for (uint16_t i = 0; i < sizeof notes; i++) eeprom_update_byte(&notes[i], EMPTY);
     end = 0;
     for (uint8_t n = 14; n--;) show(0, 19), show(B, 3);  // strobe for 3 s

@@ -115,8 +115,8 @@ static void test_hand(void) {
     to_command();
     type("12");
     idle(3700);  // settle, flash, then 123 plays once; each tap below lands in a cycle's 1 s pause
-    type("1");   // already at the beginning: flashes thrice
-    idle(750);
+    type("1");   // already at the start: flashes L fast
+    idle(900);
     type("2");   // 333
     idle(1800);
     type("2");   // 212
@@ -126,7 +126,27 @@ static void test_hand(void) {
     run();
     assert(count(L, 400) == 2 && count(R, 400) == 2 && count(B, 400) == 4);
     assert(count(R, 520) == 1);  // a 2 merged with the tap seeking to it
-    assert(count(B, 150) == 11);  // compose 1, command 2, hand 3, beginning 3, command 2
+    assert(count(B, 150) == 8 && count(L, 50) == 10);  // compose 1, command 2, hand 3, command 2; the beginning
+}
+
+static void test_hand_hold(void) {  // holding 1 or 2 goes to the start or end
+    memcpy(notes, data, 4);
+    wake();
+    to_command();
+    type("12");
+    idle(3700);  // as in test_hand; each hold below starts in a cycle's 1 s pause
+    sim_hold(key('2'), 1100);  // to the 333 appended on waking: flashes R fast
+    idle(2650);
+    sim_hold(key('2'), 1100);  // already at the end: flashes R fast again
+    idle(2650);
+    sim_hold(key('1'), 1100);  // to 123: flashes L fast
+    idle(2650);
+    type("3");
+    idle(3000);
+    run();
+    assert(count(R, 1000) == 3 && count(B, 400) == 8);  // the sweep and holds of 2; 123, 333 twice, then 123
+    assert(count(L, 1000) == 2);  // the sweep and the hold of 1
+    assert(count(B, 150) == 8 && count(R, 50) == 20 && count(L, 50) == 10);  // compose 1, command 2, hand 3, command 2
 }
 
 static void test_empty(void) {  // stays in command mode, flashing twice, rather than replaying or wiping
@@ -285,6 +305,7 @@ int main(void) {
     T(test_append);
     T(test_full);
     T(test_hand);
+    T(test_hand_hold);
     T(test_empty);
     T(test_quick);
     T(test_quick_abort);

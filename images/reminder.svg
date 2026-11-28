@@ -9,6 +9,7 @@
     </marker>
     <g id="k1" transform="rotate(15)"><line y1="-0.8" y2="0.8" class="c"/><circle cy="0.8" r="0.28"/><circle cy="0" r="0.28" class="o"/><circle cy="-0.8" r="0.28" class="o"/></g><g id="k2" transform="rotate(15)"><line y1="-0.8" y2="0.8" class="c"/><circle cy="0.8" r="0.28" class="o"/><circle cy="0" r="0.28"/><circle cy="-0.8" r="0.28" class="o"/></g><g id="k3" transform="rotate(15)"><line y1="-0.8" y2="0.8" class="c"/><circle cy="0.8" r="0.28" class="o"/><circle cy="0" r="0.28" class="o"/><circle cy="-0.8" r="0.28"/></g>
     <g id="s"><circle r="0.36"/><path d="M0.55 0.00L0.82 0.00M0.39 0.39L0.58 0.58M0.00 0.55L0.00 0.82M-0.39 0.39L-0.58 0.58M-0.55 0.00L-0.82 0.00M-0.39 -0.39L-0.58 -0.58M-0.00 -0.55L-0.00 -0.82M0.39 -0.39L0.58 -0.58" stroke="#000" stroke-width="0.14" stroke-linecap="round"/></g>
+    <g id="sl"><path d="M0 -0.36A0.36 0.36 0 0 0 0 0.36z"/><path d="M0.00 0.55L0.00 0.82M-0.39 0.39L-0.58 0.58M-0.55 0.00L-0.82 0.00M-0.39 -0.39L-0.58 -0.58M0.00 -0.55L0.00 -0.82" stroke="#000" stroke-width="0.14" stroke-linecap="round"/></g><g id="sr"><path d="M0 -0.36A0.36 0.36 0 0 1 0 0.36z"/><path d="M0.00 0.55L0.00 0.82M0.39 0.39L0.58 0.58M0.55 0.00L0.82 0.00M0.39 -0.39L0.58 -0.58M0.00 -0.55L0.00 -0.82" stroke="#000" stroke-width="0.14" stroke-linecap="round"/></g>  <!-- L / R flash -->
   </defs>
   <rect x="0.3" y="0.3" width="69.4" height="41.4" rx="1.5" fill="#fff" stroke="#000" stroke-width="0.2"/>
 
@@ -56,8 +57,8 @@
   <g text-anchor="start">
     <use href="#k1" x="3.6" y="26.2"/><text x="4.7" y="26.7">back</text>
     <use href="#k2" x="10.6" y="26.2"/><text x="11.7" y="26.7">forward</text>
-    <text x="3" y="29.1">char loops · end</text><use href="#s" x="15.60" y="28.6"/><use href="#s" x="17.80" y="28.6"/><use href="#s" x="20.00" y="28.6"/>
-    <use href="#k3" x="3.6" y="31"/><text x="4.7" y="31.5">→ CMD</text>
+    <use href="#k3" x="3.6" y="28.6"/><text x="4.7" y="29.1">→ CMD · hold 1s = ends</text>
+    <text x="3" y="31.5">fast</text><use href="#sl" x="6.9" y="31"/><text x="7.7" y="31.5">at start ·</text><use href="#sr" x="14.4" y="31"/><text x="15.7" y="31.5">at end</text>
   </g>
   <text x="35" y="27">5s dark, then</text>
   <text x="35" y="29.1">camera flashes</text>
@@ -73,6 +74,7 @@
     <use href="#k2" x="11.6" y="34.8"/><text x="12.6" y="35.3">R (red)</text>
     <use href="#k3" x="18.6" y="34.8"/><text x="19.6" y="35.3">key 3 / both LEDs</text>
     <use href="#s" x="35.60" y="34.8"/><text x="36.8" y="35.3">both LEDs flash</text>
+    <use href="#sl" x="49.8" y="34.8"/><text x="50.1" y="35.3">/</text><use href="#sr" x="51" y="34.8"/><text x="52.2" y="35.3">L / R flash</text>
     <text x="2" y="37.5">Each mode waits for keys up 1s · HAND 60s idle → COMPOSE</text>
     <text x="2" y="39.7">R/L alternating 5s = memory full → CMD</text>
     <text x="45" y="39.7">empty: replay or wipe →</text><use href="#s" x="61.60" y="39.2"/><use href="#s" x="63.80" y="39.2"/>
