@@ -13,6 +13,9 @@ Main components:
 - Three push buttons to encode `1`, `2`, `3`
 - CR2032 button battery
 
+<img src="images/front.jpg" alt="Front of the board" width="600"><br>
+<img src="images/back.jpg" alt="Back of the board" width="600">
+
 ![Schematic](images/schematic.svg)
 
 Pocket cheat sheets (print at 70 × 42 mm):
