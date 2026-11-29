@@ -1,3 +1,5 @@
+**Disclaimer: I, as a human being, only wrote this README, and Claude did the rest over multiple sessions.**
+
 # Echobug
 
 - Device for recording A-Z + space (3-trit information) from your pocket
@@ -11,7 +13,11 @@ Main components:
 - Three push buttons to encode `1`, `2`, `3`
 - CR2032 button battery
 
-See `images/schematic.svg`.
+![Schematic](images/schematic.svg)
+
+Pocket cheat sheets (print at 70 × 42 mm):
+
+<img src="images/codes.svg" alt="A-Z codes" width="49%"> <img src="images/reminder.svg" alt="Mode reminder" width="49%">
 
 Mode of operation:
 - Put battery in the device:
@@ -63,3 +69,7 @@ Mode of operation:
 - Pressing a button lights its LED (`3`: both) while held, except that once a hold registers, the LEDs go dark until it's released
 - Upon switching to a different mode:
   - Before anything, waits until no button has been depressed in the last second
+
+## Licence
+
+[AGPL-3.0-or-later](LICENSE)
